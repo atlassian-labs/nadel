@@ -75,6 +75,7 @@ import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.reactive.asPublisher
 import kotlinx.coroutines.supervisorScope
 import java.util.concurrent.CompletableFuture
+import kotlin.time.Duration.Companion.milliseconds
 import graphql.normalized.ExecutableNormalizedOperationFactory.Options.defaultOptions as executableNormalizedOperationFactoryOptions
 
 internal class NextgenEngine(
@@ -137,7 +138,7 @@ internal class NextgenEngine(
     fun close() {
         // Closes the scope after letting in flight requests go through
         coroutineScope.launch {
-            delay(60_000) // Wait a minute
+            delay(60_000.milliseconds) // Wait a minute
             coroutineScope.cancel()
         }
     }
@@ -443,8 +444,11 @@ internal class NextgenEngine(
             )
         }
 
-        val transformedData: MutableJsonMap = serviceExecResult.data
-            .let { data ->
+        val resultData = serviceExecResult!!.data
+        val transformedData: MutableJsonMap = if (resultData.isEmpty()) {
+            resultData
+        } else {
+            resultData.let { data ->
                 // Ensures data always has non-deferred root fields as keys
                 topLevelFields
                     .asSequence()
@@ -458,6 +462,7 @@ internal class NextgenEngine(
                         data[resultKey]
                     }
             }
+        }
 
         return when (serviceExecResult) {
             is NadelServiceExecutionResultImpl -> serviceExecResult.copy(data = transformedData)
@@ -503,7 +508,7 @@ internal class NextgenEngine(
     private fun getOperationName(service: Service, executionContext: NadelExecutionContext): String? {
         val originalOperationName = executionContext.query.operationName
         return if (executionContext.hints.legacyOperationNames(service)) {
-            return OperationNameUtil.getLegacyOperationName(service.name, originalOperationName)
+            OperationNameUtil.getLegacyOperationName(service.name, originalOperationName)
         } else {
             originalOperationName
         }
