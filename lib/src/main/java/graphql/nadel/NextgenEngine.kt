@@ -75,6 +75,7 @@ import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.reactive.asPublisher
 import kotlinx.coroutines.supervisorScope
 import java.util.concurrent.CompletableFuture
+import kotlin.time.Duration.Companion.milliseconds
 import graphql.normalized.ExecutableNormalizedOperationFactory.Options.defaultOptions as executableNormalizedOperationFactoryOptions
 
 internal class NextgenEngine(
@@ -137,7 +138,7 @@ internal class NextgenEngine(
     fun close() {
         // Closes the scope after letting in flight requests go through
         coroutineScope.launch {
-            delay(60_000) // Wait a minute
+            delay(60_000.milliseconds) // Wait a minute
             coroutineScope.cancel()
         }
     }
@@ -443,6 +444,26 @@ internal class NextgenEngine(
             )
         }
 
+        return transformResult(serviceExecResult, topLevelFields, service, executionContext.hints)
+    }
+
+    private fun transformResult(
+        serviceExecResult: ServiceExecutionResult,
+        topLevelFields: List<ExecutableNormalizedField>,
+        service: Service,
+        hints: NadelExecutionHints,
+    ): ServiceExecutionResult {
+        //
+        // the old code path was trying to only send back data elements for top level fields it knows about
+        // as if a fault GraphQL service is somehow putting in rogue elements.  With deep renames this become
+        // a problem when there was no data section.  So the new code is to just leave the result along and trust
+        // that the downstream GraphQL service is following protocol and avoid this copying all together
+        //
+        // eventually once rolled out, the old code path can be deleted
+        //
+        if (hints.leaveServiceResultAloneHint.invoke(service)) {
+            return serviceExecResult
+        }
         val transformedData: MutableJsonMap = serviceExecResult.data
             .let { data ->
                 // Ensures data always has non-deferred root fields as keys
@@ -503,7 +524,7 @@ internal class NextgenEngine(
     private fun getOperationName(service: Service, executionContext: NadelExecutionContext): String? {
         val originalOperationName = executionContext.query.operationName
         return if (executionContext.hints.legacyOperationNames(service)) {
-            return OperationNameUtil.getLegacyOperationName(service.name, originalOperationName)
+            OperationNameUtil.getLegacyOperationName(service.name, originalOperationName)
         } else {
             originalOperationName
         }
