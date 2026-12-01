@@ -1,7 +1,7 @@
 package graphql.nadel
 
 import graphql.nadel.hints.AllDocumentVariablesHint
-import graphql.nadel.hints.LeaveServiceResultAloneHint
+import graphql.nadel.hints.NadelLeaveServiceResultAloneHint
 import graphql.nadel.hints.LegacyOperationNamesHint
 import graphql.nadel.hints.NadelBatchNamespacedRootFieldsHint
 import graphql.nadel.hints.NadelBatchRootFieldsHint
@@ -27,7 +27,7 @@ data class NadelExecutionHints(
     val useReachableUnderlyingServiceTypes: NadelReachableUnderlyingServiceTypesHint,
     val batchRootFields: NadelBatchRootFieldsHint,
     val batchNamespacedRootFields: NadelBatchNamespacedRootFieldsHint,
-    val leaveServiceResultAloneHint : LeaveServiceResultAloneHint
+    val leaveServiceResultAloneHint : NadelLeaveServiceResultAloneHint
 ) {
     /**
      * Returns a builder with the same field values as this object.
@@ -52,7 +52,7 @@ data class NadelExecutionHints(
         private var useReachableUnderlyingServiceTypes = NadelReachableUnderlyingServiceTypesHint { false }
         private var batchRootFields = NadelBatchRootFieldsHint { false }
         private var batchNamespacedRootFields = NadelBatchNamespacedRootFieldsHint { false }
-        private var leaveServiceResultAloneHint = LeaveServiceResultAloneHint { false }
+        private var leaveServiceResultAloneHint = NadelLeaveServiceResultAloneHint { false }
 
         constructor()
 
@@ -132,7 +132,7 @@ data class NadelExecutionHints(
             return this
         }
 
-        fun leaveServiceResultAloneHint(flag: LeaveServiceResultAloneHint): Builder {
+        fun leaveServiceResultAloneHint(flag: NadelLeaveServiceResultAloneHint): Builder {
             leaveServiceResultAloneHint = flag
             return this
         }
