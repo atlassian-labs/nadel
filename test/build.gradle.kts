@@ -32,9 +32,9 @@ tasks.withType<Test> {
 // This is the CLI equivalent of the "Update Test Snapshots" IntelliJ run config.
 //
 // Usage:
-//   ./gradlew :test:updateTestSnapshots                       # generate only missing snapshots
+//   ./gradlew :test:updateTestSnapshots                       # regenerate groups with missing snapshots
 //   ./gradlew :test:updateTestSnapshots --args="graphql.nadel.tests.next.fixtures.hydration.HydrationTest"
-//                                                             # (re)generate snapshots for the given test FQN(s)
+//                                                             # (re)generate every snapshot in each given test's source file
 //   ./gradlew :test:updateTestSnapshots --args="graphql.nadel.tests.next.fixtures.execution"
 //                                                             # (re)generate every snapshot under a package/folder, recursively
 //                                                             # (a filesystem path to the folder works too)
