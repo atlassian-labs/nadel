@@ -10,7 +10,7 @@ import graphql.schema.GraphQLScalarType
 import java.math.BigDecimal
 import java.math.BigInteger
 
-internal fun parseScalarValue(value: Any, type: GraphQLScalarType, varName: String): NadelArgumentValue {
+internal fun parseBulitInScalarValue(value: Any, type: GraphQLScalarType, varName: String): NadelArgumentValue {
     return when (type.name) {
         GraphQLInt.name -> {
             val number = parseNumber(value, type, varName)

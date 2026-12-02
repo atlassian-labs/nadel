@@ -56,7 +56,7 @@ class NadelArgumentBuiltInScalarValueTest {
             val varName = "value"
 
             // When
-            val value = parseScalarValue(testCase.input, testCase.type, varName)
+            val value = parseBulitInScalarValue(testCase.input, testCase.type, varName)
 
             // Then
             assertEquals(
@@ -261,7 +261,7 @@ class NadelArgumentBuiltInScalarValueTest {
 
             // When
             val error = assertFailsWith<CoercingParseValueException> {
-                parseScalarValue(testCase.input, testCase.type, varName)
+                parseBulitInScalarValue(testCase.input, testCase.type, varName)
             }
 
             // Then
@@ -464,7 +464,7 @@ class NadelArgumentBuiltInScalarValueTest {
 
         // When
         val error = assertFailsWith<CoercingParseValueException> {
-            parseScalarValue("invalid", GraphQLInt, varName)
+            parseBulitInScalarValue("invalid", GraphQLInt, varName)
         }
 
         // Then

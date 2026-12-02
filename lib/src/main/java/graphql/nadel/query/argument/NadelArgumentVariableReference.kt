@@ -80,7 +80,7 @@ data class NadelArgumentVariableReference(
                 namedType.whenType(
                     scalarType = { scalarType ->
                         if (ScalarInfo.isGraphqlSpecifiedScalar(scalarType)) {
-                            parseScalarValue(value, scalarType, varName)
+                            parseBulitInScalarValue(value, scalarType, varName)
                         } else {
                             NadelArgumentCustomScalarValue(fromVariable(value))
                         }
