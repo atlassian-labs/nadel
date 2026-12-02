@@ -5,26 +5,40 @@
  */
 package graphql.nadel.engine.util
 
+import graphql.language.ArrayValue
+import graphql.language.BooleanValue
 import graphql.language.DirectiveDefinition
 import graphql.language.EnumTypeDefinition
 import graphql.language.EnumTypeExtensionDefinition
+import graphql.language.EnumValue
+import graphql.language.Field
+import graphql.language.FloatValue
+import graphql.language.FragmentSpread
+import graphql.language.InlineFragment
 import graphql.language.InputObjectTypeDefinition
 import graphql.language.InputObjectTypeExtensionDefinition
+import graphql.language.IntValue
 import graphql.language.InterfaceTypeDefinition
 import graphql.language.InterfaceTypeExtensionDefinition
 import graphql.language.ListType
 import graphql.language.NonNullType
+import graphql.language.NullValue
 import graphql.language.ObjectTypeDefinition
 import graphql.language.ObjectTypeExtensionDefinition
+import graphql.language.ObjectValue
 import graphql.language.ScalarTypeDefinition
 import graphql.language.ScalarTypeExtensionDefinition
 import graphql.language.SchemaDefinition
 import graphql.language.SchemaExtensionDefinition
+import graphql.language.Selection
+import graphql.language.StringValue
 import graphql.language.Type
 import graphql.language.TypeDefinition
 import graphql.language.TypeName
 import graphql.language.UnionTypeDefinition
 import graphql.language.UnionTypeExtensionDefinition
+import graphql.language.Value
+import graphql.language.VariableReference
 import graphql.schema.GraphQLEnumType
 import graphql.schema.GraphQLFieldsContainer
 import graphql.schema.GraphQLInputObjectType
@@ -129,6 +143,32 @@ inline fun <T> GraphQLInputType.whenUnmodifiedType(
         is GraphQLInputObjectType -> inputObjectType(unmodifiedType)
         is GraphQLScalarType -> scalarType(unmodifiedType)
         else -> throw IllegalStateException(javaClass.name)
+    }
+}
+
+inline fun <T> GraphQLInputType.whenType(
+    listType: (GraphQLList) -> T,
+    nonNull: (GraphQLNonNull) -> T,
+    unmodifiedInputType: (GraphQLNamedInputType) -> T,
+): T {
+    return when (this) {
+        is GraphQLList -> listType(this)
+        is GraphQLNonNull -> nonNull(this)
+        is GraphQLNamedInputType -> unmodifiedInputType(this)
+        else -> throw IllegalStateException("Should never happen")
+    }
+}
+
+inline fun <T> GraphQLOutputType.whenType(
+    listType: (GraphQLList) -> T,
+    nonNull: (GraphQLNonNull) -> T,
+    unmodifiedOutputType: (GraphQLNamedOutputType) -> T,
+): T {
+    return when (this) {
+        is GraphQLList -> listType(this)
+        is GraphQLNonNull -> nonNull(this)
+        is GraphQLNamedOutputType -> unmodifiedOutputType(this)
+        else -> throw IllegalStateException("Should never happen")
     }
 }
 
@@ -256,5 +296,43 @@ inline fun <T> TypeDefinition<*>.whenType(
         is UnionTypeExtensionDefinition -> unionTypeExtensionDefinition(this)
         is UnionTypeDefinition -> unionTypeDefinition(this)
         else -> throw IllegalStateException(javaClass.name)
+    }
+}
+
+inline fun <T> Selection<*>.whenSelection(
+    field: (Field) -> T,
+    fragmentSpread: (FragmentSpread) -> T,
+    inlineFragment: (InlineFragment) -> T,
+): T {
+    return when (this) {
+        is Field -> field(this)
+        is FragmentSpread -> fragmentSpread(this)
+        is InlineFragment -> inlineFragment(this)
+        else -> throw IllegalStateException("Should never happen")
+    }
+}
+
+inline fun <T> Value<*>.whenValue(
+    arrayValue: (ArrayValue) -> T,
+    booleanValue: (BooleanValue) -> T,
+    enumValue: (EnumValue) -> T,
+    floatValue: (FloatValue) -> T,
+    intValue: (IntValue) -> T,
+    nullValue: (NullValue) -> T,
+    objectValue: (ObjectValue) -> T,
+    stringValue: (StringValue) -> T,
+    variableReference: (VariableReference) -> T,
+): T {
+    return when (this) {
+        is ArrayValue -> arrayValue(this)
+        is BooleanValue -> booleanValue(this)
+        is EnumValue -> enumValue(this)
+        is FloatValue -> floatValue(this)
+        is IntValue -> intValue(this)
+        is NullValue -> nullValue(this)
+        is ObjectValue -> objectValue(this)
+        is StringValue -> stringValue(this)
+        is VariableReference -> variableReference(this)
+        else -> throw IllegalStateException("Should never happen")
     }
 }
