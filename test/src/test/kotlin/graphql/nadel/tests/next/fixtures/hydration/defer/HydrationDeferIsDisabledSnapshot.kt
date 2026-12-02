@@ -50,8 +50,8 @@ public class HydrationDeferIsDisabledForNestedHydrationsTestSnapshot : TestSnaps
                 query = """
                 | {
                 |   issueByKey(key: "GQLGW-3") {
-                |     __typename__hydration__assignee: __typename
                 |     hydration__assignee__assigneeId: assigneeId
+                |     __typename__hydration__assignee: __typename
                 |   }
                 | }
                 """.trimMargin(),
@@ -74,9 +74,9 @@ public class HydrationDeferIsDisabledForNestedHydrationsTestSnapshot : TestSnaps
                 query = """
                 | {
                 |   issueByKey(key: "GQLGW-3") {
-                |     __typename__hydration__self: __typename
                 |     key
                 |     hydration__self__key: key
+                |     __typename__hydration__self: __typename
                 |   }
                 | }
                 """.trimMargin(),

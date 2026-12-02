@@ -55,12 +55,12 @@ public class HydrationDeferInListTestSnapshot : TestSnapshot() {
                 query = """
                 | {
                 |   issueByKey(key: "GQLGW-2") {
-                |     __typename__hydration__assignee: __typename
-                |     hydration__assignee__assigneeId: assigneeId
                 |     key
+                |     hydration__assignee__assigneeId: assigneeId
+                |     __typename__hydration__assignee: __typename
                 |     related {
-                |       __typename__hydration__assignee: __typename
                 |       hydration__assignee__assigneeId: assigneeId
+                |       __typename__hydration__assignee: __typename
                 |     }
                 |   }
                 | }
@@ -174,11 +174,13 @@ public class HydrationDeferInListTestSnapshot : TestSnapshot() {
                 |   "incremental": [
                 |     {
                 |       "path": [
-                |         "issueByKey"
+                |         "issueByKey",
+                |         "related",
+                |         0
                 |       ],
                 |       "data": {
                 |         "assignee": {
-                |           "name": "Tom"
+                |           "name": "Frank"
                 |         }
                 |       }
                 |     }
@@ -191,13 +193,11 @@ public class HydrationDeferInListTestSnapshot : TestSnapshot() {
                 |   "incremental": [
                 |     {
                 |       "path": [
-                |         "issueByKey",
-                |         "related",
-                |         0
+                |         "issueByKey"
                 |       ],
                 |       "data": {
                 |         "assignee": {
-                |           "name": "Frank"
+                |           "name": "Tom"
                 |         }
                 |       }
                 |     }
@@ -243,9 +243,9 @@ public class HydrationDeferInListTwoDimensionsTestSnapshot : TestSnapshot() {
                 query = """
                 | {
                 |   issueGroups {
-                |     __typename__hydration__assignee: __typename
-                |     hydration__assignee__assigneeId: assigneeId
                 |     key
+                |     hydration__assignee__assigneeId: assigneeId
+                |     __typename__hydration__assignee: __typename
                 |   }
                 | }
                 """.trimMargin(),
@@ -534,9 +534,9 @@ public class HydrationDeferInListTopLevelTestSnapshot : TestSnapshot() {
                 query = """
                 | {
                 |   issues {
-                |     __typename__hydration__assignee: __typename
-                |     hydration__assignee__assigneeId: assigneeId
                 |     key
+                |     hydration__assignee__assigneeId: assigneeId
+                |     __typename__hydration__assignee: __typename
                 |   }
                 | }
                 """.trimMargin(),
@@ -816,8 +816,8 @@ public class HydrationDeferInListNestedTestSnapshot : TestSnapshot() {
                 |     key
                 |     related {
                 |       parent {
-                |         __typename__hydration__assignee: __typename
                 |         hydration__assignee__assigneeId: assigneeId
+                |         __typename__hydration__assignee: __typename
                 |       }
                 |     }
                 |   }

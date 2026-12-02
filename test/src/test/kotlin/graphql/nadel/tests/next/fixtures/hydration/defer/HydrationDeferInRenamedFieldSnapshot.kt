@@ -48,9 +48,9 @@ public class HydrationDeferInRenamedFieldTestSnapshot : TestSnapshot() {
                 query = """
                 | {
                 |   rename__issueByKey__getIssueByKey: getIssueByKey(key: "GQLGW-1") {
-                |     __typename__hydration__assignee: __typename
-                |     hydration__assignee__assigneeId: assigneeId
                 |     key
+                |     hydration__assignee__assigneeId: assigneeId
+                |     __typename__hydration__assignee: __typename
                 |   }
                 | }
                 """.trimMargin(),
@@ -176,9 +176,9 @@ public class HydrationRenamedFieldInDeferTestSnapshot : TestSnapshot() {
                 | {
                 |   ... @defer {
                 |     rename__issueByKey__getIssueByKey: getIssueByKey(key: "GQLGW-1") {
-                |       __typename__hydration__assignee: __typename
-                |       hydration__assignee__assigneeId: assigneeId
                 |       key
+                |       hydration__assignee__assigneeId: assigneeId
+                |       __typename__hydration__assignee: __typename
                 |     }
                 |   }
                 | }
@@ -315,9 +315,9 @@ public class HydrationDeferInRenamedFieldUsingRenamedFieldTestSnapshot : TestSna
                 query = """
                 | {
                 |   rename__issueByKey__getIssueByKey: getIssueByKey(key: "GQLGW-1") {
-                |     __typename__hydration__assigneeV2: __typename
-                |     hydration__assigneeV2__assigneeId: assigneeId
                 |     key
+                |     hydration__assigneeV2__assigneeId: assigneeId
+                |     __typename__hydration__assigneeV2: __typename
                 |   }
                 | }
                 """.trimMargin(),
@@ -448,8 +448,8 @@ public class HydrationDeferInRenamedFieldAndNestedHydrationsTestSnapshot : TestS
                 query = """
                 | {
                 |   rename__issueById__getIssueById: getIssueById(id: "1") {
-                |     __typename__hydration__assigneeV2: __typename
                 |     hydration__assigneeV2__assigneeId: assigneeId
+                |     __typename__hydration__assigneeV2: __typename
                 |   }
                 | }
                 """.trimMargin(),
@@ -472,8 +472,8 @@ public class HydrationDeferInRenamedFieldAndNestedHydrationsTestSnapshot : TestS
                 query = """
                 | {
                 |   rename__issueById__getIssueById: getIssueById(id: "1") {
-                |     __typename__hydration__self: __typename
                 |     hydration__self__id: id
+                |     __typename__hydration__self: __typename
                 |   }
                 | }
                 """.trimMargin(),
@@ -496,8 +496,8 @@ public class HydrationDeferInRenamedFieldAndNestedHydrationsTestSnapshot : TestS
                 query = """
                 | {
                 |   rename__issueById__getIssueById: getIssueById(id: "1") {
-                |     __typename__hydration__self: __typename
                 |     hydration__self__id: id
+                |     __typename__hydration__self: __typename
                 |   }
                 | }
                 """.trimMargin(),
@@ -520,9 +520,9 @@ public class HydrationDeferInRenamedFieldAndNestedHydrationsTestSnapshot : TestS
                 query = """
                 | {
                 |   rename__issueByKey__getIssueByKey: getIssueByKey(key: "GQLGW-1") {
-                |     __typename__hydration__self: __typename
-                |     hydration__self__id: id
                 |     key
+                |     hydration__self__id: id
+                |     __typename__hydration__self: __typename
                 |   }
                 | }
                 """.trimMargin(),
@@ -650,8 +650,8 @@ public class RenamedFieldInsideNestedHydrationsInsideDeferTestSnapshot : TestSna
                 query = """
                 | {
                 |   rename__issueById__getIssueById: getIssueById(id: "1") {
-                |     __typename__hydration__assigneeV2: __typename
                 |     hydration__assigneeV2__assigneeId: assigneeId
+                |     __typename__hydration__assigneeV2: __typename
                 |   }
                 | }
                 """.trimMargin(),
@@ -674,8 +674,8 @@ public class RenamedFieldInsideNestedHydrationsInsideDeferTestSnapshot : TestSna
                 query = """
                 | {
                 |   rename__issueById__getIssueById: getIssueById(id: "1") {
-                |     __typename__hydration__self: __typename
                 |     hydration__self__id: id
+                |     __typename__hydration__self: __typename
                 |   }
                 | }
                 """.trimMargin(),
@@ -698,8 +698,8 @@ public class RenamedFieldInsideNestedHydrationsInsideDeferTestSnapshot : TestSna
                 query = """
                 | {
                 |   rename__issueById__getIssueById: getIssueById(id: "1") {
-                |     __typename__hydration__self: __typename
                 |     hydration__self__id: id
+                |     __typename__hydration__self: __typename
                 |   }
                 | }
                 """.trimMargin(),
@@ -722,9 +722,9 @@ public class RenamedFieldInsideNestedHydrationsInsideDeferTestSnapshot : TestSna
                 query = """
                 | {
                 |   rename__issueByKey__getIssueByKey: getIssueByKey(key: "GQLGW-1") {
-                |     __typename__hydration__self: __typename
-                |     hydration__self__id: id
                 |     key
+                |     hydration__self__id: id
+                |     __typename__hydration__self: __typename
                 |   }
                 | }
                 """.trimMargin(),

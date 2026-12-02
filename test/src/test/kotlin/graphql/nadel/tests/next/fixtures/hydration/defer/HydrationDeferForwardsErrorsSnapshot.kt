@@ -47,8 +47,8 @@ public class HydrationDeferForwardsErrorsTestSnapshot : TestSnapshot() {
                 query = """
                 | {
                 |   issueByKey(key: "GQLGW-2") {
-                |     __typename__hydration__assignee: __typename
                 |     hydration__assignee__assigneeId: assigneeId
+                |     __typename__hydration__assignee: __typename
                 |   }
                 | }
                 """.trimMargin(),
@@ -197,9 +197,9 @@ public class HydrationDeferForwardsErrorsFromEachHydrationTestSnapshot : TestSna
                 query = """
                 | {
                 |   issuesByKeys(keys: ["GQLGW-2", "GQLGW-3", "GQLGW-4"]) {
-                |     __typename__hydration__assignee: __typename
-                |     hydration__assignee__assigneeId: assigneeId
                 |     key
+                |     hydration__assignee__assigneeId: assigneeId
+                |     __typename__hydration__assignee: __typename
                 |   }
                 | }
                 """.trimMargin(),

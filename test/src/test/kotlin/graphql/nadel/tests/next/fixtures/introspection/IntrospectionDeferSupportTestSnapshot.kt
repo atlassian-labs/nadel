@@ -133,8 +133,8 @@ public class IntrospectionDeferSupportEnabledTestSnapshot : TestSnapshot() {
                 |       "path": [],
                 |       "label": "Body",
                 |       "data": {
-                |         "echo": "hello",
-                |         "__typename": "Query"
+                |         "__typename": "Query",
+                |         "echo": "hello"
                 |       }
                 |     }
                 |   ]
