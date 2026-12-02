@@ -115,6 +115,7 @@ class NadelFieldSignatureKeyTest {
     @TestFactory
     fun `field lookup respects introspection field scope`(): List<DynamicTest> {
         data class TestCase(
+            val name: String,
             val parent: GraphQLFieldsContainer,
             val fieldName: String,
             val expected: GraphQLFieldDefinition?,
@@ -122,27 +123,82 @@ class NadelFieldSignatureKeyTest {
 
         val query = schema.queryType
         val config = schema.getObjectType("Config")
+
+        fun execute(testCase: TestCase) {
+            // Given
+            val parent = testCase.parent
+
+            // When
+            val definition = schema.getField(parent, testCase.fieldName)
+
+            // Then
+            assertEquals(testCase.expected, definition)
+        }
+
         return listOf(
-            TestCase(query, "config", query.getFieldDefinition("config")),
-            TestCase(query, "__schema", SchemaMetaFieldDef),
-            TestCase(query, "__type", TypeMetaFieldDef),
-            TestCase(query, "__typename", TypeNameMetaFieldDef),
-            TestCase(query, "missing", null),
-            TestCase(config, "id", config.getFieldDefinition("id")),
-            TestCase(config, "__typename", TypeNameMetaFieldDef),
-            TestCase(config, "__schema", null),
-            TestCase(config, "__type", null),
-            TestCase(config, "missing", null),
+            TestCase(
+                name = "Query.config",
+                parent = query,
+                fieldName = "config",
+                expected = query.getFieldDefinition("config"),
+            ),
+            TestCase(
+                name = "Query.__schema",
+                parent = query,
+                fieldName = "__schema",
+                expected = SchemaMetaFieldDef,
+            ),
+            TestCase(
+                name = "Query.__type",
+                parent = query,
+                fieldName = "__type",
+                expected = TypeMetaFieldDef,
+            ),
+            TestCase(
+                name = "Query.__typename",
+                parent = query,
+                fieldName = "__typename",
+                expected = TypeNameMetaFieldDef,
+            ),
+            TestCase(
+                name = "Query.missing",
+                parent = query,
+                fieldName = "missing",
+                expected = null,
+            ),
+            TestCase(
+                name = "Config.id",
+                parent = config,
+                fieldName = "id",
+                expected = config.getFieldDefinition("id"),
+            ),
+            TestCase(
+                name = "Config.__typename",
+                parent = config,
+                fieldName = "__typename",
+                expected = TypeNameMetaFieldDef,
+            ),
+            TestCase(
+                name = "Config.__schema",
+                parent = config,
+                fieldName = "__schema",
+                expected = null,
+            ),
+            TestCase(
+                name = "Config.__type",
+                parent = config,
+                fieldName = "__type",
+                expected = null,
+            ),
+            TestCase(
+                name = "Config.missing",
+                parent = config,
+                fieldName = "missing",
+                expected = null,
+            ),
         ).map { testCase ->
-            DynamicTest.dynamicTest("${testCase.parent.name}.${testCase.fieldName}") {
-                // Given
-                val parent = testCase.parent
-
-                // When
-                val definition = schema.getField(parent, testCase.fieldName)
-
-                // Then
-                assertEquals(testCase.expected, definition)
+            DynamicTest.dynamicTest(testCase.name) {
+                execute(testCase)
             }
         }
     }

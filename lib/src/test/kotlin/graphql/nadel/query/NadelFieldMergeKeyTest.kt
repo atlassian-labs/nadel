@@ -293,6 +293,19 @@ class NadelFieldMergeKeyTest {
             val change: (NadelField) -> NadelField,
         )
 
+        fun execute(testCase: TestCase) {
+            // Given
+            val first = field()
+            val second = testCase.change(first)
+
+            // When
+            val firstKey = NadelFieldMergeKey(first)
+            val secondKey = NadelFieldMergeKey(second)
+
+            // Then
+            assertNotEquals(firstKey, secondKey)
+        }
+
         return listOf(
             TestCase("fieldName") { it.copy(fieldName = "otherConfig") },
             TestCase("alias") { it.copy(alias = "otherConfig") },
@@ -328,16 +341,7 @@ class NadelFieldMergeKeyTest {
             TestCase("narrowedObjectTypeNames") { it.copy(narrowedObjectTypeNames = !it.narrowedObjectTypeNames) },
         ).map { testCase ->
             DynamicTest.dynamicTest(testCase.name) {
-                // Given
-                val first = field()
-                val second = testCase.change(first)
-
-                // When
-                val firstKey = NadelFieldMergeKey(first)
-                val secondKey = NadelFieldMergeKey(second)
-
-                // Then
-                assertNotEquals(firstKey, secondKey)
+                execute(testCase)
             }
         }
     }

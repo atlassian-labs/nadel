@@ -2,7 +2,9 @@ package graphql.nadel.query
 
 import graphql.introspection.Introspection.TypeNameMetaFieldDef
 import graphql.language.VariableDefinition
+import graphql.nadel.engine.util.JsonMap
 import graphql.nadel.query.argument.NadelArgument
+import graphql.normalized.ExecutableNormalizedField
 import graphql.schema.GraphQLSchema
 
 data class NadelField(
@@ -25,6 +27,64 @@ data class NadelField(
 
     val resultKey: String
         get() = alias ?: fieldName
+
+    fun makeLegacyExecutable(variables: JsonMap): ExecutableNormalizedField? {
+        return makeLegacyExecutable(variables) { _, _ -> }
+    }
+
+    internal fun makeLegacyExecutable(
+        variables: JsonMap,
+        onMaterialized: (NadelField, ExecutableNormalizedField) -> Unit,
+    ): ExecutableNormalizedField? {
+        if (!include.evaluate(variables)) {
+            return null
+        }
+
+        val children = children.values.asSequence().flatten().mapNotNull {
+            it.makeLegacyExecutable(variables, onMaterialized)
+        }.toList().ifEmpty {
+            if (children.isNotEmpty()) {
+                listOf(
+                    makeTypeNameField(
+                        schema = schema,
+                        objectTypeNames = children.values.first().first().objectTypeNames,
+                        alias = placeholderTypenameField,
+                        level = level + 1,
+                    ).makeLegacyExecutable(emptyMap(), onMaterialized)!!,
+                )
+            } else {
+                emptyList()
+            }
+        }
+
+        return ExecutableNormalizedField.newNormalizedField()
+            .objectTypeNames(objectTypeNames.toList())
+            .fieldName(fieldName)
+            .alias(alias)
+            .normalizedArguments(
+                arguments
+                    .asSequence()
+                    .mapNotNull { (name, arg) ->
+                        arg.makeExecutable(variables)
+                            ?.let { name to it }
+                    }
+                    .toMap(),
+            )
+            .children(children)
+            .level(level)
+            .deferredExecutions(
+                deferredExecutions.mapNotNullTo(LinkedHashSet()) {
+                    it.makeExecutable(variables)
+                },
+            )
+            .build()
+            .also { self ->
+                self.children.forEach { child ->
+                    child.replaceParent(self)
+                }
+                onMaterialized(this, self)
+            }
+    }
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
