@@ -23,7 +23,6 @@ class NadelOperationFactoryCache internal constructor(factory: Factory) {
         fun <K : Any, V : Any> createNarrowingResultCache(): MutableMap<K, V>
     }
 
-    @JvmSynthetic
     internal fun getObjectTypeConditions(
         key: List<GraphQLUnmodifiedType>,
         onCacheMiss: (List<GraphQLUnmodifiedType>) -> List<GraphQLObjectType>,
@@ -31,7 +30,6 @@ class NadelOperationFactoryCache internal constructor(factory: Factory) {
         return objectTypeConditionsCache.computeIfAbsent(key, onCacheMiss)
     }
 
-    @JvmSynthetic
     internal fun getPossibleObjectTypes(
         key: GraphQLUnmodifiedType,
         onCacheMiss: (GraphQLUnmodifiedType) -> Set<GraphQLObjectType>,
@@ -39,7 +37,6 @@ class NadelOperationFactoryCache internal constructor(factory: Factory) {
         return possibleObjectTypesCache.computeIfAbsent(key, onCacheMiss)
     }
 
-    @JvmSynthetic
     internal fun getNarrowingResult(
         key: Set<List<GraphQLUnmodifiedType>>,
         onCacheMiss: (Set<List<GraphQLUnmodifiedType>>) -> Boolean,
