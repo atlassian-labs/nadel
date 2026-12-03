@@ -112,7 +112,7 @@ class NadelOperationFactory(
         }
     }
 
-    fun parse(): NadelOperation {
+    fun create(): NadelOperation {
         // Though maybe these should throw instead, or this should be a result object
         val selections = operationDefinition.selectionSet.selections.asSequence()
             .map {

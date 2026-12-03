@@ -49,7 +49,7 @@ class NadelOperationFactoryTest {
             )
 
             // When
-            val operation = factory.parse()
+            val operation = factory.create()
             val normalized = operation.makeLegacyExecutable(emptyMap(), GraphQLContext.getDefault(), Locale.ROOT)
 
             // Then
@@ -3301,8 +3301,8 @@ class NadelOperationFactoryTest {
                 )
 
                 // When
-                val first = factory.parse()
-                val second = factory.parse()
+                val first = factory.create()
+                val second = factory.create()
                 val children = second.topLevelFields.single().children.values.flatten()
 
                 // Then
@@ -3338,8 +3338,8 @@ class NadelOperationFactoryTest {
                 )
 
                 // When
-                val first = factory.parse()
-                val second = factory.parse()
+                val first = factory.create()
+                val second = factory.create()
                 val children = second.topLevelFields.single().children.values.flatten()
 
                 // Then
@@ -3490,8 +3490,8 @@ class NadelOperationFactoryTest {
                 )
 
                 // When
-                val first = factory.parse()
-                val second = factory.parse()
+                val first = factory.create()
+                val second = factory.create()
                 val children = second.topLevelFields.single().children.values.flatten()
 
                 // Then
@@ -7990,7 +7990,7 @@ private fun parseOperation(
         maxDepthCount = maxDepthCount,
         deferSupport = true,
         cache = null,
-    ).parse()
+    ).create()
 }
 
 private fun buildSchema(sdl: String): GraphQLSchema {
