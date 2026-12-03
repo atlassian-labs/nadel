@@ -1,7 +1,12 @@
 package graphql.nadel.query
 
+import graphql.nadel.query.error.NadelMissingDirectiveVariableError
+import graphql.nadel.query.error.NadelNullDirectiveArgumentError
+import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.TestFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 
 class NadelIncludeDependsOnTest {
@@ -111,5 +116,213 @@ class NadelIncludeDependsOnTest {
 
         // Then
         assertEquals(listOf(true, false, true, false, true), results)
+    }
+
+    @TestFactory
+    fun `explicit null is rejected instead of using a variable default`(): List<DynamicTest> {
+        data class TestCase(
+            val name: String,
+            val input: NadelIncludeDependsOn.Variable,
+        )
+
+        fun execute(testCase: TestCase) {
+            // Given
+            val variables = mapOf("condition" to null)
+
+            // When
+            val error = assertFailsWith<NadelNullDirectiveArgumentError> {
+                testCase.input.evaluate(variables)
+            }
+
+            // Then
+            assertEquals("condition", error.variableName)
+            assertEquals(
+                mapOf(
+                    "message" to "Variable '\$condition' supplied null for non-null directive argument 'if' of type 'Boolean!'.",
+                    "extensions" to mapOf("classification" to "NadelNullDirectiveArgumentError"),
+                ),
+                error.toSpecification(),
+            )
+        }
+
+        return listOf(
+            TestCase(
+                name = "include without a default",
+                input = NadelIncludeDependsOn.VariableTrue("condition", null),
+            ),
+            TestCase(
+                name = "skip without a default",
+                input = NadelIncludeDependsOn.VariableFalse("condition", null),
+            ),
+            TestCase(
+                name = "include with a true default",
+                input = NadelIncludeDependsOn.VariableTrue("condition", NadelIncludeDependsOn.True),
+            ),
+            TestCase(
+                name = "skip with a true default",
+                input = NadelIncludeDependsOn.VariableFalse("condition", NadelIncludeDependsOn.True),
+            ),
+            TestCase(
+                name = "include with a false default",
+                input = NadelIncludeDependsOn.VariableTrue("condition", NadelIncludeDependsOn.False),
+            ),
+            TestCase(
+                name = "skip with a false default",
+                input = NadelIncludeDependsOn.VariableFalse("condition", NadelIncludeDependsOn.False),
+            ),
+        ).map { testCase ->
+            DynamicTest.dynamicTest(testCase.name) {
+                execute(testCase)
+            }
+        }
+    }
+
+    @TestFactory
+    fun `missing variables without defaults produce directive errors`(): List<DynamicTest> {
+        data class TestCase(
+            val name: String,
+            val input: NadelIncludeDependsOn.Variable,
+        )
+
+        fun execute(testCase: TestCase) {
+            // Given
+            val variables = emptyMap<String, Any?>()
+
+            // When
+            val error = assertFailsWith<NadelMissingDirectiveVariableError> {
+                testCase.input.evaluate(variables)
+            }
+
+            // Then
+            assertEquals("condition", error.variableName)
+            assertEquals(
+                mapOf(
+                    "message" to "Variable '\$condition' was not provided and has no default value for non-null directive argument 'if' of type 'Boolean!'.",
+                    "extensions" to mapOf("classification" to "NadelMissingDirectiveVariableError"),
+                ),
+                error.toSpecification(),
+            )
+        }
+
+        return listOf(
+            TestCase(
+                name = "include",
+                input = NadelIncludeDependsOn.VariableTrue("condition", null),
+            ),
+            TestCase(
+                name = "skip",
+                input = NadelIncludeDependsOn.VariableFalse("condition", null),
+            ),
+        ).map { testCase ->
+            DynamicTest.dynamicTest(testCase.name) {
+                execute(testCase)
+            }
+        }
+    }
+
+    @TestFactory
+    fun `omitted variables use their declared defaults`(): List<DynamicTest> {
+        data class TestCase(
+            val name: String,
+            val input: NadelIncludeDependsOn.Variable,
+            val expected: Boolean,
+        )
+
+        fun execute(testCase: TestCase) {
+            // Given
+            val variables = emptyMap<String, Any?>()
+
+            // When
+            val result = testCase.input.evaluate(variables)
+
+            // Then
+            assertEquals(testCase.expected, result)
+        }
+
+        return listOf(
+            TestCase(
+                name = "include with a true default",
+                input = NadelIncludeDependsOn.VariableTrue("condition", NadelIncludeDependsOn.True),
+                expected = true,
+            ),
+            TestCase(
+                name = "skip with a true default",
+                input = NadelIncludeDependsOn.VariableFalse("condition", NadelIncludeDependsOn.True),
+                expected = false,
+            ),
+            TestCase(
+                name = "include with a false default",
+                input = NadelIncludeDependsOn.VariableTrue("condition", NadelIncludeDependsOn.False),
+                expected = false,
+            ),
+            TestCase(
+                name = "skip with a false default",
+                input = NadelIncludeDependsOn.VariableFalse("condition", NadelIncludeDependsOn.False),
+                expected = true,
+            ),
+        ).map { testCase ->
+            DynamicTest.dynamicTest(testCase.name) {
+                execute(testCase)
+            }
+        }
+    }
+
+    @TestFactory
+    fun `supplied booleans override declared defaults`(): List<DynamicTest> {
+        data class TestCase(
+            val name: String,
+            val input: NadelIncludeDependsOn.Variable,
+            val expected: List<Boolean>,
+        )
+
+        fun execute(testCase: TestCase) {
+            // Given
+            val values = listOf(true, false)
+
+            // When
+            val results = values.map { value ->
+                testCase.input.evaluate(mapOf("condition" to value))
+            }
+
+            // Then
+            assertEquals(testCase.expected, results)
+        }
+
+        return listOf(
+            TestCase(
+                name = "include without a default",
+                input = NadelIncludeDependsOn.VariableTrue("condition", null),
+                expected = listOf(true, false),
+            ),
+            TestCase(
+                name = "skip without a default",
+                input = NadelIncludeDependsOn.VariableFalse("condition", null),
+                expected = listOf(false, true),
+            ),
+            TestCase(
+                name = "include with a true default",
+                input = NadelIncludeDependsOn.VariableTrue("condition", NadelIncludeDependsOn.True),
+                expected = listOf(true, false),
+            ),
+            TestCase(
+                name = "skip with a true default",
+                input = NadelIncludeDependsOn.VariableFalse("condition", NadelIncludeDependsOn.True),
+                expected = listOf(false, true),
+            ),
+            TestCase(
+                name = "include with a false default",
+                input = NadelIncludeDependsOn.VariableTrue("condition", NadelIncludeDependsOn.False),
+                expected = listOf(true, false),
+            ),
+            TestCase(
+                name = "skip with a false default",
+                input = NadelIncludeDependsOn.VariableFalse("condition", NadelIncludeDependsOn.False),
+                expected = listOf(false, true),
+            ),
+        ).map { testCase ->
+            DynamicTest.dynamicTest(testCase.name) {
+                execute(testCase)
+            }
+        }
     }
 }
