@@ -28,6 +28,8 @@ import graphql.language.ImplementingTypeDefinition
 import graphql.language.InputObjectTypeExtensionDefinition
 import graphql.language.IntValue
 import graphql.language.InterfaceTypeExtensionDefinition
+import graphql.language.ListType
+import graphql.language.NonNullType
 import graphql.language.NamedNode
 import graphql.language.Node
 import graphql.language.NullValue
@@ -730,6 +732,20 @@ fun GraphQLUnmodifiedType.toObjectTypes(schema: GraphQLSchema): Sequence<GraphQL
         unionType = {
             @Suppress("UNCHECKED_CAST") // Must be resolved by now
             (it.types as List<GraphQLObjectType>).asSequence()
+        },
+    )
+}
+
+fun GraphQLType.toAst(): Type<*> {
+    return whenType(
+        listType = {
+            ListType(it.wrappedType.toAst())
+        },
+        nonNull = {
+            NonNullType(it.wrappedType.toAst())
+        },
+        unmodifiedType = {
+            TypeName(it.name)
         },
     )
 }
