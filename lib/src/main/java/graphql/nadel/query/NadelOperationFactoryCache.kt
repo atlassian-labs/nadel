@@ -4,6 +4,8 @@ import graphql.schema.GraphQLObjectType
 import graphql.schema.GraphQLUnmodifiedType
 
 /**
+ * Interface for upstream to provide custom caches for frequently computed results that can be cached for performance.
+ *
  * Shared implementations must support concurrent access. Keys and cached results must not be mutated.
  */
 @JvmSuppressWildcards

@@ -3,6 +3,8 @@ package graphql.nadel.query
 import graphql.schema.GraphQLSchema
 
 /**
+ * Cache for [NadelOperation] objects.
+ *
  * Instances are scoped to one Nadel instance and schema. Implementations must support concurrent access.
  * Keys and cached operations must not be mutated.
  */
