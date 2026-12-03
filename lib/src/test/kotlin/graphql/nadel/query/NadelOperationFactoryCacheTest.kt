@@ -7,17 +7,42 @@ import graphql.schema.idl.SchemaGenerator
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
-class NadelOperationFactoryLocalCacheTest {
+class NadelOperationFactoryCacheTest {
     private val schema = SchemaGenerator.createdMockedSchema(
         "type Query { node: Node } interface Node { id: ID } type A implements Node { id: ID } type B implements Node { id: ID }",
     )
     private val node = schema.getType("Node") as GraphQLInterfaceType
     private val a = schema.getObjectType("A")
     private val b = schema.getObjectType("B")
-    private val cache = NadelOperationFactoryLocalCache()
+    private val createdCaches = mutableListOf<String>()
+    private val configuredCaches = mutableMapOf<String, Map<*, *>>()
+    private val factory = object : NadelOperationFactoryCache.Factory {
+        override fun <K : Any, V : Any> createObjectTypeConditionsCache(): MutableMap<K, V> {
+            createdCaches.add("objectTypeConditions")
+            return ConcurrentHashMap<K, V>().also {
+                configuredCaches["objectTypeConditions"] = it
+            }
+        }
+
+        override fun <K : Any, V : Any> createPossibleObjectTypesCache(): MutableMap<K, V> {
+            createdCaches.add("possibleObjectTypes")
+            return ConcurrentHashMap<K, V>().also {
+                configuredCaches["possibleObjectTypes"] = it
+            }
+        }
+
+        override fun <K : Any, V : Any> createNarrowingResultCache(): MutableMap<K, V> {
+            createdCaches.add("narrowingResult")
+            return ConcurrentHashMap<K, V>().also {
+                configuredCaches["narrowingResult"] = it
+            }
+        }
+    }
+    private val cache = NadelOperationFactoryCache(factory)
 
     @TestFactory
     fun `object type conditions are cached by condition list`(): List<DynamicTest> {
@@ -43,6 +68,7 @@ class NadelOperationFactoryLocalCacheTest {
             assertEquals(testCase.expected, first)
             assertSame(first, second)
             assertEquals(1, misses)
+            assertEquals(testCase.expected, configuredCaches.getValue("objectTypeConditions")[testCase.key])
         }
 
         return listOf(
@@ -79,6 +105,7 @@ class NadelOperationFactoryLocalCacheTest {
             assertEquals(testCase.expected, first)
             assertSame(first, second)
             assertEquals(1, misses)
+            assertEquals(testCase.expected, configuredCaches.getValue("possibleObjectTypes")[testCase.key])
         }
 
         return listOf(
@@ -116,6 +143,7 @@ class NadelOperationFactoryLocalCacheTest {
             assertEquals(testCase.expected, first)
             assertEquals(testCase.expected, second)
             assertEquals(1, misses)
+            assertEquals(testCase.expected, configuredCaches.getValue("narrowingResult")[testCase.key])
         }
 
         return listOf(
@@ -130,9 +158,25 @@ class NadelOperationFactoryLocalCacheTest {
     }
 
     @Test
-    fun `local cache instances do not share entries`() {
+    fun `named maps are created once per cache instance rather than per lookup`() {
         // Given
-        val other = NadelOperationFactoryLocalCache()
+        val initialCreations = createdCaches.groupingBy { it }.eachCount()
+        val conditions = listOf<GraphQLUnmodifiedType>(node, a)
+
+        // When
+        cache.getObjectTypeConditions(conditions) { listOf(a) }
+        cache.getPossibleObjectTypes(a) { setOf(a) }
+        cache.getNarrowingResult(setOf(conditions)) { true }
+
+        // Then
+        assertEquals(mapOf("objectTypeConditions" to 1, "possibleObjectTypes" to 1, "narrowingResult" to 1), initialCreations)
+        assertEquals(initialCreations, createdCaches.groupingBy { it }.eachCount())
+    }
+
+    @Test
+    fun `cache instances do not share entries`() {
+        // Given
+        val other = NadelOperationFactoryCache(factory)
         val key = listOf<GraphQLUnmodifiedType>(node, a)
         var misses = 0
 

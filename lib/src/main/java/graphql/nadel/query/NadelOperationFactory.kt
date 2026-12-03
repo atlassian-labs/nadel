@@ -20,6 +20,8 @@ import graphql.nadel.engine.util.toObjectTypes
 import graphql.nadel.engine.util.unwrapAll
 import graphql.nadel.engine.util.whenSelection
 import graphql.nadel.query.argument.NadelArgument
+import graphql.nadel.query.error.NadelParseOperationMaxDepthExceededException
+import graphql.nadel.query.error.NadelParseOperationMaxFieldCountExceededException
 import graphql.nadel.util.dfs
 import graphql.schema.GraphQLFieldsContainer
 import graphql.schema.GraphQLObjectType
@@ -42,7 +44,7 @@ class NadelOperationFactory(
     private val operationType = operationDefinition.operationKind.getType(schema)!!
     private val variablesDefinitions = operationDefinition.variableDefinitions.associateBy { it.name }
 
-    private val cache = cache ?: NadelOperationFactoryLocalCache()
+    private val cache = cache ?: NadelOperationFactoryCache(NadelOperationFactoryLocalCache)
 
     private val definitionsByName = document.definitions
         .groupBy {
