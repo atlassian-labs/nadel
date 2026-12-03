@@ -355,3 +355,14 @@ internal fun <T> List<T>.startsWith(other: List<T>): Boolean {
         false
     }
 }
+
+inline fun <T, K, C : MutableCollection<T>> Sequence<T>.groupByTo(
+    groupFactory: () -> C,
+    keySelector: (T) -> K,
+): Map<K, C> {
+    val groups = LinkedHashMap<K, C>()
+    for (element in this) {
+        groups.getOrPut(keySelector(element), groupFactory).add(element)
+    }
+    return groups
+}

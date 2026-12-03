@@ -1304,7 +1304,7 @@ class NadelOperationTest {
             schema = operationSchema,
             variableDefinitions = definition.variableDefinitions,
             operationKind = operationKind,
-            operationName = definition.name.orEmpty(),
+            operationName = definition.name,
             topLevelFields = fields,
             fieldDirectives = fieldDirectives,
             operationDirectives = definition.directives,

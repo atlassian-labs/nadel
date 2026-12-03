@@ -21,6 +21,7 @@ import graphql.language.ArrayValue
 import graphql.language.BooleanValue
 import graphql.language.Definition
 import graphql.language.Document
+import graphql.language.Field
 import graphql.language.EnumTypeExtensionDefinition
 import graphql.language.FloatValue
 import graphql.language.ImplementingTypeDefinition
@@ -690,4 +691,45 @@ internal inline fun <reified T : SDLDefinition<*>> parseDefinition(
 
 fun GraphQLSchema.isOperationType(type: GraphQLNamedType): Boolean {
     return type === queryType || type === mutationType || type === subscriptionType
+}
+
+val OperationDefinition.operationKind: NadelOperationKind
+    get() {
+        return when (operation) {
+            Operation.QUERY -> NadelOperationKind.Query
+            Operation.MUTATION -> NadelOperationKind.Mutation
+            Operation.SUBSCRIPTION -> NadelOperationKind.Subscription
+        }
+    }
+
+fun Field.hasSelections(): Boolean {
+    return selectionSet?.selections.orEmpty().isNotEmpty()
+}
+
+fun GraphQLSchema.getField(parentName: String, fieldName: String): GraphQLFieldDefinition? {
+    return getField(typeMap[parentName] as GraphQLFieldsContainer, fieldName)
+}
+
+fun GraphQLUnmodifiedType.toObjectTypes(schema: GraphQLSchema): Sequence<GraphQLObjectType> {
+    return whenType(
+        enumType = {
+            emptySequence()
+        },
+        inputObjectType = {
+            emptySequence()
+        },
+        interfaceType = {
+            schema.getImplementations(it).asSequence()
+        },
+        objectType = {
+            sequenceOf(it)
+        },
+        scalarType = {
+            emptySequence()
+        },
+        unionType = {
+            @Suppress("UNCHECKED_CAST") // Must be resolved by now
+            (it.types as List<GraphQLObjectType>).asSequence()
+        },
+    )
 }
