@@ -63,6 +63,8 @@ data class NadelInstrumentationTimingParameters(
 
     enum class RootStep : Step {
         ExecutableOperationParsing,
+        OperationParsing,
+        OperationBuilding,
         ExecutionPlanning,
         QueryTransforming,
         ResultTransforming,

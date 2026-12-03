@@ -9,10 +9,10 @@ internal object OperationNameUtil {
     @Deprecated("")
     fun getLegacyOperationName(serviceName: String, originalOperationName: String?): String? {
         val baseName = "nadel_2_$serviceName"
-        return if (originalOperationName != null) {
-            baseName + "_" + originalOperationName
-        } else {
+        return if (originalOperationName.isNullOrEmpty()) {
             baseName
+        } else {
+            baseName + "_" + originalOperationName
         }
     }
 }

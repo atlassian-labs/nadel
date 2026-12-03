@@ -120,7 +120,13 @@ object NFUtil {
         return ExecutableNormalizedField.newNormalizedField()
             .objectTypeNames(listOf(parentType.name))
             .fieldName(fieldName)
-            .deferredExecutions(deferredExecutions)
+            .deferredExecutions(
+                if (pathToFieldIndex == 0) {
+                    deferredExecutions
+                } else {
+                    LinkedHashSet()
+                },
+            )
             .alias(fieldAlias)
             .also { builder ->
                 if (pathToFieldIndex == queryPathToField.segments.lastIndex) {

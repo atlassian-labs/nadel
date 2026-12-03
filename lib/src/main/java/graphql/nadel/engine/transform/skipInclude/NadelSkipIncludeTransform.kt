@@ -19,6 +19,7 @@ import graphql.nadel.engine.transform.result.json.JsonNodes
 import graphql.nadel.engine.transform.skipInclude.NadelSkipIncludeTransform.State
 import graphql.nadel.engine.util.resolveObjectTypes
 import graphql.nadel.engine.util.toBuilder
+import graphql.nadel.query.NadelField
 import graphql.normalized.ExecutableNormalizedField
 import graphql.normalized.ExecutableNormalizedField.newNormalizedField
 import graphql.schema.GraphQLSchema
@@ -46,13 +47,18 @@ internal class NadelSkipIncludeTransform : NadelTransform<State> {
 
         fun isSkipIncludeArtificialField(enf: ExecutableNormalizedField): Boolean {
             return enf.name == Introspection.TypeNameMetaFieldDef.name
-                && enf.resultKey == "${Introspection.TypeNameMetaFieldDef.name}__${skipIncludeTag}__${skipFieldName}"
+                && (enf.resultKey == "${Introspection.TypeNameMetaFieldDef.name}__${skipIncludeTag}__${skipFieldName}"
+                    || enf.resultKey == NadelField.placeholderTypenameField)
         }
     }
 
-    class State(
-        val aliasHelper: NadelAliasHelper,
-    )
+    sealed class State {
+        class Legacy(
+            val aliasHelper: NadelAliasHelper,
+        ) : State()
+
+        data object Placeholder : State()
+    }
 
     /**
      * So this transform is a bit odd. Normally transform operate on a specific field.
@@ -75,6 +81,10 @@ internal class NadelSkipIncludeTransform : NadelTransform<State> {
         transformServiceExecutionContext: NadelTransformServiceExecutionContext?,
         hydrationDetails: ServiceExecutionHydrationDetails?,
     ): State? {
+        if (isSkipIncludeArtificialField(overallField)) {
+            return State.Placeholder
+        }
+
         // This hacks together a child that will pass through here
         if (overallField.children.isEmpty()) {
             val mergedField = executionContext.query.getMergedField(overallField)
@@ -85,7 +95,7 @@ internal class NadelSkipIncludeTransform : NadelTransform<State> {
         }
 
         return if (overallField.name == skipFieldName) {
-            State(
+            State.Legacy(
                 aliasHelper = NadelAliasHelper.forField(
                     tag = skipIncludeTag,
                     field = overallField,
@@ -109,10 +119,14 @@ internal class NadelSkipIncludeTransform : NadelTransform<State> {
         return NadelTransformFieldResult(
             newField = null,
             artificialFields = listOf(
-                field.toBuilder()
-                    .alias(state.aliasHelper.typeNameResultKey)
-                    .fieldName(Introspection.TypeNameMetaFieldDef.name)
-                    .build(),
+                if (state is State.Legacy) {
+                    field.toBuilder()
+                        .alias(state.aliasHelper.typeNameResultKey)
+                        .fieldName(Introspection.TypeNameMetaFieldDef.name)
+                        .build()
+                } else {
+                    field
+                },
             ),
         )
     }
