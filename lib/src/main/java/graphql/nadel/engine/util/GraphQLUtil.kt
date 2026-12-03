@@ -14,6 +14,9 @@ import graphql.execution.instrumentation.InstrumentationState
 import graphql.incremental.DelayedIncrementalPartialResult
 import graphql.incremental.DelayedIncrementalPartialResultImpl
 import graphql.incremental.IncrementalPayload
+import graphql.introspection.Introspection.SchemaMetaFieldDef
+import graphql.introspection.Introspection.TypeMetaFieldDef
+import graphql.introspection.Introspection.TypeNameMetaFieldDef
 import graphql.language.ArrayValue
 import graphql.language.BooleanValue
 import graphql.language.Definition
@@ -115,6 +118,25 @@ fun GraphQLSchema.getField(coordinates: FieldCoordinates): GraphQLFieldDefinitio
     return getType(coordinates.typeName)
         ?.let { it as? GraphQLFieldsContainer }
         ?.getField(coordinates.fieldName)
+}
+
+fun GraphQLSchema.getField(
+    parent: GraphQLFieldsContainer,
+    fieldName: String,
+): GraphQLFieldDefinition? {
+    return if (parent == queryType) {
+        when (fieldName) {
+            SchemaMetaFieldDef.name -> SchemaMetaFieldDef
+            TypeMetaFieldDef.name -> TypeMetaFieldDef
+            TypeNameMetaFieldDef.name -> TypeNameMetaFieldDef
+            else -> parent.getField(fieldName)
+        }
+    } else {
+        when (fieldName) {
+            TypeNameMetaFieldDef.name -> TypeNameMetaFieldDef
+            else -> parent.getField(fieldName)
+        }
+    }
 }
 
 fun GraphQLSchema.getOperationType(kind: NadelOperationKind): GraphQLObjectType? {
