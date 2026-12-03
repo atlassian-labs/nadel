@@ -9,6 +9,7 @@ import graphql.nadel.query.argument.NadelArgumentObjectValue
 import graphql.nadel.query.argument.NadelArgumentValue
 import graphql.nadel.query.argument.NadelArgumentVariableReference
 import graphql.nadel.schema.NeverWiringFactory
+import graphql.parser.Parser
 import graphql.schema.GraphQLSchema
 import graphql.schema.idl.RuntimeWiring
 import graphql.schema.idl.SchemaGenerator
@@ -26,7 +27,85 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class NadelOperationFactoryTest {
+    @TestFactory
+    fun `operation names come from the selected definition`(): List<DynamicTest> {
+        data class TestCase(
+            val name: String,
+            val query: String,
+            val requestedOperationName: String?,
+            val expectedOperationName: String?,
+        )
 
+        fun execute(testCase: TestCase) {
+            // Given
+            val factory = NadelOperationFactory(
+                schema = schema,
+                document = Parser.parse(testCase.query),
+                operationName = testCase.requestedOperationName,
+                maxFieldCount = 100,
+                maxDepthCount = 10,
+                deferSupport = true,
+                cache = null,
+            )
+
+            // When
+            val operation = factory.parse()
+            val normalized = operation.makeLegacyExecutable(emptyMap(), GraphQLContext.getDefault(), Locale.ROOT)
+
+            // Then
+            assertEquals(testCase.expectedOperationName, operation.operationName)
+            assertEquals(testCase.expectedOperationName, normalized.operationName)
+        }
+
+        return listOf(
+            TestCase(
+                name = "anonymous operation",
+                query = """
+                    {
+                        items {
+                            id
+                        }
+                    }
+                """.trimIndent(),
+                requestedOperationName = null,
+                expectedOperationName = null,
+            ),
+            TestCase(
+                name = "named operation without a requested operation name",
+                query = """
+                    query Named {
+                        items {
+                            id
+                        }
+                    }
+                """.trimIndent(),
+                requestedOperationName = null,
+                expectedOperationName = "Named",
+            ),
+            TestCase(
+                name = "explicitly requested operation",
+                query = """
+                    query First {
+                        items {
+                            id
+                        }
+                    }
+
+                    query Second {
+                        items {
+                            name
+                        }
+                    }
+                """.trimIndent(),
+                requestedOperationName = "Second",
+                expectedOperationName = "Second",
+            ),
+        ).map { testCase ->
+            DynamicTest.dynamicTest(testCase.name) {
+                execute(testCase)
+            }
+        }
+    }
 
     @Test
     fun `parses a simple query with one field`() {
@@ -348,7 +427,7 @@ class NadelOperationFactoryTest {
         val expected = """
         NadelOperation(
             operation=Query
-            operationName=''
+            operationName=null
             topLevelFields=[
                 NadelField(
                     objectTypeNames=[Query]
@@ -3519,7 +3598,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -3703,7 +3782,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -3844,7 +3923,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -3940,7 +4019,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -4007,7 +4086,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -4094,7 +4173,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -4191,7 +4270,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -4278,7 +4357,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -4372,7 +4451,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -4463,7 +4542,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -4557,7 +4636,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -4634,7 +4713,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -4705,7 +4784,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -4783,7 +4862,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -4858,7 +4937,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -4935,7 +5014,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -5048,7 +5127,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -5117,7 +5196,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -5212,7 +5291,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -5309,7 +5388,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -5414,7 +5493,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -5548,7 +5627,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -5666,7 +5745,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -5775,7 +5854,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -5932,7 +6011,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -6024,7 +6103,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -6093,7 +6172,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -6164,7 +6243,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -6262,7 +6341,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -6378,7 +6457,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -6521,7 +6600,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -6646,7 +6725,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -6745,7 +6824,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -6824,7 +6903,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -7129,7 +7208,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -7263,7 +7342,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -7335,7 +7414,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -7411,7 +7490,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -7562,7 +7641,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -7616,7 +7695,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -7691,7 +7770,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -7800,7 +7879,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -7853,7 +7932,7 @@ class NadelOperationFactoryTest {
             val expected = """
                 NadelOperation(
                     operation=Query
-                    operationName=''
+                    operationName=null
                     topLevelFields=[
                         NadelField(
                             objectTypeNames=[Query]
@@ -7933,7 +8012,7 @@ private fun printDetails(operation: NadelOperation): String {
     return buildString {
         appendLine("NadelOperation(")
         appendLine("    operation=${operation.operationKind}")
-        appendLine("    operationName='${operation.operationName}'")
+        appendLine("    operationName=${operation.operationName?.let { "'$it'" } ?: "null"}")
         appendLine("    topLevelFields=[")
         operation.topLevelFields.forEach { field ->
             append(printFieldDetails(field, indentLevel = 2))

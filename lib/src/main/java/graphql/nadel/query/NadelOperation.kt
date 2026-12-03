@@ -20,7 +20,7 @@ data class NadelOperation(
     val schema: GraphQLSchema,
     val variableDefinitions: List<VariableDefinition>,
     val operationKind: NadelOperationKind,
-    val operationName: String,
+    val operationName: String?,
     val topLevelFields: List<NadelField>,
     val fieldDirectives: Map<NadelField, List<NadelConditionalDirective>> = emptyMap(),
     val operationDirectives: List<Directive> = emptyList(),
@@ -70,7 +70,7 @@ data class NadelOperation(
 
         return ExecutableNormalizedOperation(
             operationKind.astOperation,
-            operationName.ifEmpty { null },
+            operationName,
             executableOperationDirectives,
             executableFields,
             ImmutableListMultimap.of(),

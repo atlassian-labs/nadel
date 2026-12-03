@@ -140,7 +140,7 @@ class NadelOperationFactory(
             schema = schema,
             variableDefinitions = operationDefinition.variableDefinitions,
             operationKind = operationDefinition.operationKind,
-            operationName = operationDefinition.name ?: "",
+            operationName = operationDefinition.name,
             topLevelFields = topLevelFields,
             fieldDirectives = fieldDirectives,
             operationDirectives = operationDefinition.directives,
