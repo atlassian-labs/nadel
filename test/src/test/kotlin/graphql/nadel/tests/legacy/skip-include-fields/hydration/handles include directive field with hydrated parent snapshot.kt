@@ -26,7 +26,7 @@ public class `handles include directive field with hydrated parent snapshot` : T
                 query = """
                 | query (${'$'}v0: ID) {
                 |   fooById(id: ${'$'}v0) {
-                |     __typename__skip_include____skip: __typename
+                |     __nadel_placeholder: __typename
                 |   }
                 | }
                 """.trimMargin(),
@@ -39,7 +39,7 @@ public class `handles include directive field with hydrated parent snapshot` : T
                 | {
                 |   "data": {
                 |     "fooById": {
-                |       "__typename__skip_include____skip": "Foo"
+                |       "__nadel_placeholder": "Foo"
                 |     }
                 |   }
                 | }

@@ -22,6 +22,8 @@ import graphql.nadel.instrumentation.NadelInstrumentation
 import graphql.nadel.instrumentation.parameters.NadelInstrumentationCreateStateParameters
 import graphql.nadel.instrumentation.parameters.NadelInstrumentationQueryExecutionParameters
 import graphql.nadel.instrumentation.parameters.NadelInstrumentationQueryValidationParameters
+import graphql.nadel.query.NadelOperationCache
+import graphql.nadel.query.NadelOperationFactoryCache
 import graphql.nadel.schema.QuerySchemaGenerator
 import graphql.nadel.schema.SchemaTransformationHook
 import graphql.nadel.util.getLogger
@@ -277,6 +279,8 @@ class Nadel private constructor(
 
         private var maxQueryDepth = Integer.MAX_VALUE
         private var maxFieldCount = Integer.MAX_VALUE
+        private var operationFactoryCacheFactory: NadelOperationFactoryCache.Factory? = null
+        private var operationCacheFactory: (() -> NadelOperationCache)? = null
 
         private var nadelValidation: NadelSchemaValidation? = null
 
@@ -400,6 +404,16 @@ class Nadel private constructor(
             return this
         }
 
+        fun operationFactoryCacheFactory(factory: NadelOperationFactoryCache.Factory): Builder {
+            operationFactoryCacheFactory = factory
+            return this
+        }
+
+        fun operationCacheFactory(factory: () -> NadelOperationCache): Builder {
+            operationCacheFactory = factory
+            return this
+        }
+
         fun schemaValidation(nadelValidation: NadelSchemaValidation): Builder {
             this.nadelValidation = nadelValidation
             return this
@@ -419,6 +433,8 @@ class Nadel private constructor(
                     executionIdProvider = executionIdProvider,
                     maxQueryDepth = maxQueryDepth,
                     maxFieldCount = maxFieldCount,
+                    operationFactoryCacheFactory = operationFactoryCacheFactory,
+                    operationCacheFactory = operationCacheFactory,
                     services = services,
                     transforms = transforms,
                     introspectionRunnerFactory = introspectionRunnerFactory,

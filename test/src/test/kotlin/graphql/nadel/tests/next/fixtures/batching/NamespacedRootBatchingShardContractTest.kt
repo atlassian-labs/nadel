@@ -141,7 +141,7 @@ class NamespacedRootBatchingShardContractTest {
                     service: Service,
                     field: ExecutableNormalizedField,
                 ): Any? {
-                    return field.parent?.resolvedArguments?.get("cloudId")
+                    return (field.parent?.normalizedArguments?.get("cloudId")?.value as? graphql.language.StringValue)?.value
                         ?: super.getShardingTarget(executionContext, service, field)
                 }
             },

@@ -16,6 +16,9 @@ import graphql.normalized.ExecutableNormalizedField
 import graphql.normalized.NormalizedInputValue
 
 /**
+ * Slated for removal once [graphql.nadel.query.NadelOperationFactory] is fully rolled out.
+ * The new document compiler derives variable types directly from the downstream schema.
+ *
  * This will rename a fields input arguments types.  This is especially important
  * when we use _$variable_ printing syntax and the printed document needs
  * to be in the underlying type names since the variable declarations

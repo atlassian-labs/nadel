@@ -24,18 +24,18 @@ public class `extending types via hydration with variables arguments snapshot` :
             ExpectedServiceCall(
                 service = "Association",
                 query = """
-                | query MyQuery(${'$'}v0: ID, ${'$'}v1: Filter) {
-                |   association(filter: ${'$'}v1, id: ${'$'}v0) {
+                | query MyQuery(${'$'}v0: Filter, ${'$'}v1: ID) {
+                |   association(filter: ${'$'}v0, id: ${'$'}v1) {
                 |     nameOfAssociation
                 |   }
                 | }
                 """.trimMargin(),
                 variables = """
                 | {
-                |   "v0": "ISSUE-1",
-                |   "v1": {
+                |   "v0": {
                 |     "name": "value"
-                |   }
+                |   },
+                |   "v1": "ISSUE-1"
                 | }
                 """.trimMargin(),
                 result = """

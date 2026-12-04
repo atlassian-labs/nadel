@@ -6,6 +6,7 @@ import graphql.GraphQLError
 import graphql.introspection.Introspection
 import graphql.nadel.ServiceExecutionResult
 import graphql.nadel.engine.transform.result.NadelResultKey
+import graphql.nadel.engine.transform.skipInclude.NadelSkipIncludeTransform.Companion.isPlaceholderField
 import graphql.nadel.engine.util.AnyMap
 import graphql.nadel.engine.util.JsonMap
 import graphql.nadel.engine.util.MutableJsonMap
@@ -139,7 +140,7 @@ internal object NadelResultMerger {
                 }
 
             if (isNamespacedField(field, engineSchema)) {
-                requiredChildFields.addAll(field.children)
+                requiredChildFields.addAll(field.children.filterNot(::isPlaceholderField))
             }
         }
 

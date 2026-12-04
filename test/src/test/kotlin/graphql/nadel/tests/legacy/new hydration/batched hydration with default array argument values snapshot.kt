@@ -71,8 +71,8 @@ public class `batched hydration with default array argument values snapshot` : T
             ExpectedServiceCall(
                 service = "UserService",
                 query = """
-                | query (${'$'}v0: [String], ${'$'}v1: [ID]) {
-                |   usersByIds(id: ${'$'}v1, test: ${'$'}v0) {
+                | query (${'$'}v0: [ID], ${'$'}v1: [String]) {
+                |   usersByIds(id: ${'$'}v0, test: ${'$'}v1) {
                 |     id
                 |     batch_hydration__authors__id: id
                 |   }
@@ -81,13 +81,13 @@ public class `batched hydration with default array argument values snapshot` : T
                 variables = """
                 | {
                 |   "v0": [
-                |     "Hello",
-                |     "World"
-                |   ],
-                |   "v1": [
                 |     "USER-1",
                 |     "USER-2",
                 |     "USER-3"
+                |   ],
+                |   "v1": [
+                |     "Hello",
+                |     "World"
                 |   ]
                 | }
                 """.trimMargin(),
@@ -117,8 +117,8 @@ public class `batched hydration with default array argument values snapshot` : T
             ExpectedServiceCall(
                 service = "UserService",
                 query = """
-                | query (${'$'}v0: [String], ${'$'}v1: [ID]) {
-                |   usersByIds(id: ${'$'}v1, test: ${'$'}v0) {
+                | query (${'$'}v0: [ID], ${'$'}v1: [String]) {
+                |   usersByIds(id: ${'$'}v0, test: ${'$'}v1) {
                 |     id
                 |     batch_hydration__authors__id: id
                 |   }
@@ -127,12 +127,12 @@ public class `batched hydration with default array argument values snapshot` : T
                 variables = """
                 | {
                 |   "v0": [
-                |     "Hello",
-                |     "World"
-                |   ],
-                |   "v1": [
                 |     "USER-4",
                 |     "USER-5"
+                |   ],
+                |   "v1": [
+                |     "Hello",
+                |     "World"
                 |   ]
                 | }
                 """.trimMargin(),

@@ -27,7 +27,7 @@ public class `handles skip directive on single field whose parent returns null s
                 query = """
                 | {
                 |   foo {
-                |     __typename__skip_include____skip: __typename
+                |     __nadel_placeholder: __typename
                 |   }
                 | }
                 """.trimMargin(),

@@ -24,7 +24,7 @@ public class `dynamic service resolution with no fragments snapshot` : TestSnaps
             ExpectedServiceCall(
                 service = "RepoService",
                 query = """
-                | query (${'$'}v0: ID!) {
+                | query (${'$'}v0: ID) {
                 |   node(id: ${'$'}v0) {
                 |     id
                 |   }
