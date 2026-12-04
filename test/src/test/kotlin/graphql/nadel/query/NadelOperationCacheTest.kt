@@ -125,8 +125,6 @@ class NadelOperationCacheTest {
 
     @Test
     fun `engine and query schemas have separate caches`() = runTest {
-        // Given
-
         // When
         val queryResult = nadel.execute(input()).await()
         val engineResult = nadel.execute(input(executeOnEngineSchema = true)).await()
@@ -204,8 +202,6 @@ class NadelOperationCacheTest {
 
     @Test
     fun `the legacy factory does not use operation caches`() = runTest {
-        // Given
-
         // When
         val result = nadel.execute(input(newQueryFactory = false)).await()
 

@@ -571,7 +571,7 @@ internal class NextgenEngine(
         }
 
         return isNamespacedFieldLike(service, topLevelField)
-            && topLevelField.children.isNotEmpty()
+            && topLevelField.hasChildren()
             && topLevelField.children.all { it.name == TypeNameMetaFieldDef.name }
             && topLevelField.children.none(::isSkipIncludeArtificialField)
     }

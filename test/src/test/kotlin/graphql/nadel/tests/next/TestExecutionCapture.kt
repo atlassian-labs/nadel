@@ -61,7 +61,21 @@ class TestExecutionCapture {
         variables: JsonMap,
         result: ServiceExecutionResult,
     ): ServiceExecutionResult {
-        val delayedResults = captureCall(service, query, variables, jsonObjectMapper.convertValue(result.toSpecification()))
+        val specification = linkedMapOf<String, Any?>("data" to result.data)
+        if (result.errors.isNotEmpty()) {
+            specification["errors"] = result.errors
+        }
+        if (result.extensions.isNotEmpty()) {
+            specification["extensions"] = result.extensions
+        }
+        if (result is NadelIncrementalServiceExecutionResult) {
+            specification["hasNext"] = result.hasNext
+            result.incremental?.let { incremental ->
+                specification["incremental"] = incremental.map { it.toSpecification() }
+            }
+        }
+
+        val delayedResults = captureCall(service, query, variables, jsonObjectMapper.convertValue(specification))
 
         return when (result) {
             is NadelServiceExecutionResultImpl -> result
@@ -165,23 +179,4 @@ class TestExecutionCapture {
     private fun <T> synchronizedMutableListOf(vararg elements: T): MutableList<T> {
         return Collections.synchronizedList(kotlin.collections.mutableListOf(*elements))
     }
-}
-
-internal fun ServiceExecutionResult.toSpecification(): JsonMap {
-    val specification = linkedMapOf<String, Any?>("data" to data)
-    if (errors.isNotEmpty()) {
-        specification["errors"] = errors
-    }
-    if (extensions.isNotEmpty()) {
-        specification["extensions"] = extensions
-    }
-    if (this is NadelIncrementalServiceExecutionResult) {
-        specification["hasNext"] = hasNext
-        incremental?.let { incremental ->
-            specification["incremental"] = incremental.map {
-                it.toSpecification()
-            }
-        }
-    }
-    return specification
 }

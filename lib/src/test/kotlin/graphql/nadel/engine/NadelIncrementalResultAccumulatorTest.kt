@@ -800,7 +800,7 @@ class NadelIncrementalResultAccumulatorTest {
         assertTrue(deferred.getData<JsonMap>() == mapOf("issue" to mapOf("id" to "1")))
     }
 
-    private fun makeExecutableOperation(
+    private fun makeExecutableNormalizedOperation(
         @Language("GraphQL")
         document: String,
         variables: JsonMap,
@@ -822,7 +822,7 @@ class NadelIncrementalResultAccumulatorTest {
         variables: JsonMap = emptyMap(),
     ): NadelIncrementalResultAccumulator {
         return NadelIncrementalResultAccumulator(
-            operation = makeExecutableOperation(
+            operation = makeExecutableNormalizedOperation(
                 document = query,
                 variables = variables,
             ),

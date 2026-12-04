@@ -139,8 +139,7 @@ class PolymorphicHydrationMigrationTest : NadelIntegrationTest(
                                 && !child.fieldName.startsWith("__")
                         }
                         val hasOldObject = virtualField.children.any { child ->
-                            child.objectTypeNames.contains("OldObject")
-                                && !child.fieldName.startsWith("__")
+                            child.objectTypeNames.contains("OldObject") && !child.fieldName.startsWith("__")
                         }
 
                         return if (hasNewObject || !hasOldObject) {

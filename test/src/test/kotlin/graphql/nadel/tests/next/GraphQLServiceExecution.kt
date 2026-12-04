@@ -70,48 +70,34 @@ class GraphQLServiceExecution(
             }
     }
 
+    private val fourSpaces = ' '.toString().repeat(4)
+
     private fun onServiceResponse(
         input: ExecutionInput,
         success: JsonMap?,
         failure: Throwable?,
     ) {
-        printServiceResponse(
-            serviceName = serviceName,
-            query = input.query,
-            variables = input.variables,
-            success = success,
-            failure = failure,
-        )
-    }
-}
+        val query = input.query
 
-private val fourSpaces = ' '.toString().repeat(4)
-
-internal fun printServiceResponse(
-    serviceName: String,
-    query: String,
-    variables: JsonMap,
-    success: JsonMap?,
-    failure: Throwable?,
-) {
-    val formattedVariables = jsonObjectMapper
-        .withPrettierPrinter()
-        .writeValueAsString(variables)
-
-    val response = failure?.stackTraceToString()
-        ?: jsonObjectMapper
+        val variables = jsonObjectMapper
             .withPrettierPrinter()
-            .writeValueAsString(success!!)
+            .writeValueAsString(input.variables)
 
-    // Deliberately did not use trimIndent etc. because of formatting
-    val logMessage = """
+        val response = failure?.stackTraceToString()
+            ?: jsonObjectMapper
+                .withPrettierPrinter()
+                .writeValueAsString(success!!)
+
+        // Deliberately did not use trimIndent etc. because of formatting
+        val logMessage = """
 The $serviceName service was invoked with operation
 ${query.replaceIndent(fourSpaces)}
 and variables
-${formattedVariables.replaceIndent(fourSpaces)}
+${variables.replaceIndent(fourSpaces)}
 and responded with
 ${response.replaceIndent(fourSpaces)}
 """
 
-    println(logMessage)
+        println(logMessage)
+    }
 }
