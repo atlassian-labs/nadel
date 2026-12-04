@@ -63,24 +63,25 @@ public class HydrationRemainingArgumentsTestSnapshot : TestSnapshot() {
         ExpectedServiceCall(
             service = "graph_store",
             query = """
-                | query (${'$'}v0: JSON) {
-                |   graphStore_query(query: "SELECT * FROM Work WHERE teamId = ?", remainingArgs: ${'$'}v0) {
-                |     __typename
-                |     edges {
-                |       batch_hydration__node__nodeId: nodeId
-                |       __typename__batch_hydration__node: __typename
-                |     }
-                |   }
-                | }
-                """.trimMargin(),
+            | query (${'$'}v0: String!, ${'$'}v1: JSON) {
+            |   graphStore_query(query: ${'$'}v0, remainingArgs: ${'$'}v1) {
+            |     __typename
+            |     edges {
+            |       __typename__batch_hydration__node: __typename
+            |       batch_hydration__node__nodeId: nodeId
+            |     }
+            |   }
+            | }
+            """.trimMargin(),
             variables = """
-                | {
-                |   "v0": {
-                |     "orgId": "turtles",
-                |     "teamId": null
-                |   }
-                | }
-                """.trimMargin(),
+            | {
+            |   "v0": "SELECT * FROM Work WHERE teamId = ?",
+            |   "v1": {
+            |     "orgId": "turtles",
+            |     "teamId": null
+            |   }
+            | }
+            """.trimMargin(),
             result = """
                 | {
                 |   "data": {
@@ -102,15 +103,21 @@ public class HydrationRemainingArgumentsTestSnapshot : TestSnapshot() {
         ExpectedServiceCall(
             service = "jira",
             query = """
-                | {
-                |   issuesByIds(ids: ["ari:cloud:jira::issue/1"]) {
-                |     __typename
-                |     key
-                |     batch_hydration__node__id: id
-                |   }
-                | }
-                """.trimMargin(),
-            variables = " {}",
+            | query (${'$'}v0: [ID!]!) {
+            |   issuesByIds(ids: ${'$'}v0) {
+            |     __typename
+            |     batch_hydration__node__id: id
+            |     key
+            |   }
+            | }
+            """.trimMargin(),
+            variables = """
+            | {
+            |   "v0": [
+            |     "ari:cloud:jira::issue/1"
+            |   ]
+            | }
+            """.trimMargin(),
             result = """
                 | {
                 |   "data": {

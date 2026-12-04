@@ -1,6 +1,22 @@
 package graphql.nadel.tests.next.fixtures.batching
 
 import graphql.GraphqlErrorBuilder
+import graphql.util.TreeTransformerUtil.changeNode
+import graphql.util.TraverserContext
+import graphql.util.TraversalControl
+import graphql.execution.ValuesResolver
+import graphql.GraphQLContext
+import graphql.schema.InputValueWithState
+import java.util.Locale
+import graphql.schema.idl.ScalarInfo
+import graphql.schema.GraphQLNonNull
+import graphql.schema.GraphQLList
+import graphql.schema.GraphQLInputType
+import graphql.language.VariableReference
+import graphql.language.OperationDefinition
+import graphql.language.NodeVisitorStub
+import graphql.language.Node
+import graphql.language.AstTransformer
 import graphql.execution.DataFetcherResult
 import graphql.language.AstPrinter
 import graphql.language.AstSorter
@@ -120,14 +136,37 @@ internal fun assertBatchingServiceQueries(
     capture: TestExecutionCapture,
     queries: Map<String, List<String>>,
 ) {
-    fun canonical(query: String): String {
-        return AstPrinter.printAst(AstSorter().sort(Parser.parse(query)))
+    fun canonical(query: String, variables: Map<String, Any?> = emptyMap()): String {
+        val document = Parser.parse(query)
+        val definitions = document.getDefinitionsOfType(OperationDefinition::class.java)
+            .flatMap { it.variableDefinitions }.associateBy { it.name }
+        fun inputType(type: graphql.language.Type<*>): GraphQLInputType {
+            return when (type) {
+                is graphql.language.TypeName -> requireNotNull(ScalarInfo.GRAPHQL_SPECIFICATION_SCALARS.singleOrNull { it.name == type.name }) {
+                    "Batching query comparisons require an explicit codec for ${type.name}"
+                }
+                is graphql.language.ListType -> GraphQLList.list(inputType(type.type))
+                is graphql.language.NonNullType -> GraphQLNonNull.nonNull(inputType(type.type))
+                else -> error("Unsupported variable type $type")
+            }
+        }
+        val literalDocument = AstTransformer().transform(document, object : NodeVisitorStub() {
+            override fun visitVariableReference(node: VariableReference, context: TraverserContext<Node<*>>): TraversalControl {
+                val definition = definitions.getValue(node.name)
+                return changeNode(context, ValuesResolver.valueToLiteral(InputValueWithState.newExternalValue(variables.getValue(node.name)), inputType(definition.type), GraphQLContext.getDefault(), Locale.ROOT))
+            }
+
+            override fun visitOperationDefinition(node: OperationDefinition, context: TraverserContext<Node<*>>): TraversalControl {
+                return changeNode(context, node.transform { it.variableDefinitions(emptyList()) })
+            }
+        })
+        return AstPrinter.printAst(AstSorter().sort(literalDocument))
     }
 
     assertEquals(
-        queries.mapValues { (_, documents) -> documents.map(::canonical).sorted() },
+        queries.mapValues { (_, documents) -> documents.map { canonical(it) }.sorted() },
         capture.calls.filterNot { it.service == "__introspection" }.groupBy { it.service }
-            .mapValues { (_, calls) -> calls.map { canonical(it.query) }.sorted() },
+            .mapValues { (_, calls) -> calls.map { canonical(it.query, it.variables) }.sorted() },
     )
 }
 

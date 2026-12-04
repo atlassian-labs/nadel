@@ -76,13 +76,17 @@ public class `introspection can be performed even with fragments snapshot` : Tes
             ExpectedServiceCall(
                 service = "__introspection",
                 query = """
-                | {
-                |   __type(name: "World") {
+                | query (${'$'}v0: String!) {
+                |   __type(name: ${'$'}v0) {
                 |     name
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "World"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {

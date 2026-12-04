@@ -44,13 +44,17 @@ public class GoodFaithIntrospectionDisabledTestSnapshot : TestSnapshot() {
             ExpectedServiceCall(
                 service = "__introspection",
                 query = """
-                | {
-                |   first: __type(name: "Echo") {
+                | query (${'$'}v0: String!) {
+                |   first: __type(name: ${'$'}v0) {
                 |     name
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "Echo"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
@@ -66,13 +70,17 @@ public class GoodFaithIntrospectionDisabledTestSnapshot : TestSnapshot() {
             ExpectedServiceCall(
                 service = "__introspection",
                 query = """
-                | {
-                |   second: __type(name: "Echo") {
+                | query (${'$'}v0: String!) {
+                |   second: __type(name: ${'$'}v0) {
                 |     name
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "Echo"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
