@@ -231,6 +231,12 @@ class NadelResultMergerTest {
                 expectedData = mapOf("namespace" to mapOf("kind" to "Namespace")),
             ),
             TestCase(
+                name = "missing legacy artificial typename still nulls the namespace",
+                query = "{ namespace { __typename__skip_include____skip: __typename } }",
+                data = mapOf("namespace" to mutableMapOf<String, Any?>()),
+                expectedData = mapOf("namespace" to null),
+            ),
+            TestCase(
                 name = "missing client-selected typename still nulls the namespace",
                 query = "{ namespace { kind: __typename } }",
                 data = mapOf("namespace" to mutableMapOf<String, Any?>()),

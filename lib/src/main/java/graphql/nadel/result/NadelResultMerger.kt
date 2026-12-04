@@ -6,7 +6,7 @@ import graphql.GraphQLError
 import graphql.introspection.Introspection
 import graphql.nadel.ServiceExecutionResult
 import graphql.nadel.engine.transform.result.NadelResultKey
-import graphql.nadel.engine.transform.skipInclude.NadelSkipIncludeTransform.Companion.isSkipIncludeArtificialField
+import graphql.nadel.engine.transform.skipInclude.NadelSkipIncludeTransform.Companion.isPlaceholderField
 import graphql.nadel.engine.util.AnyMap
 import graphql.nadel.engine.util.JsonMap
 import graphql.nadel.engine.util.MutableJsonMap
@@ -128,7 +128,7 @@ internal object NadelResultMerger {
     private fun buildRequiredFieldMap(
         topLevelFields: List<ExecutableNormalizedField>,
         engineSchema: GraphQLSchema,
-    ): Map<NadelResultKey, List<ExecutableNormalizedField>> {
+    ): MutableMap<NadelResultKey, MutableList<ExecutableNormalizedField>> {
         val requiredFields = mutableMapOf<NadelResultKey, MutableList<ExecutableNormalizedField>>()
 
         // NOTE: please ensure all fields are from object types and will NOT have multiple field defs
@@ -140,7 +140,7 @@ internal object NadelResultMerger {
                 }
 
             if (isNamespacedField(field, engineSchema)) {
-                requiredChildFields.addAll(field.children.filterNot(::isSkipIncludeArtificialField))
+                requiredChildFields.addAll(field.children.filterNot(::isPlaceholderField))
             }
         }
 
