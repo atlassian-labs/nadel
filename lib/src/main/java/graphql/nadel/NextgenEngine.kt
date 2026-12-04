@@ -167,32 +167,13 @@ internal class NextgenEngine(
 
             val timer = makeTimer(operationDefinition, executionInput, latencyTracker, instrumentationState)
 
-            val operation = if (!executionHints.newQueryFactory()) {
-                val operationParseOptions = baseParseOptions
-                    .deferSupport(executionHints.deferSupport.invoke())
-
-                timer.time(step = RootStep.ExecutableOperationParsing) {
-                    val schema = if (executionHints.executeOnEngineSchema()) {
-                        engineSchema
-                    } else {
-                        querySchema
-                    }
-                    createExecutableNormalizedOperationWithRawVariables(
-                        schema,
-                        queryDocument,
-                        executionInput.operationName,
-                        executionInput.rawVariables,
-                        operationParseOptions
-                            .graphQLContext(executionInput.graphQLContext),
-                    )
-                }
+            val executeOnEngineSchema = executionHints.executeOnEngineSchema()
+            val schema = if (executeOnEngineSchema) {
+                engineSchema
             } else {
-                val executeOnEngineSchema = executionHints.executeOnEngineSchema()
-                val schema = if (executeOnEngineSchema) {
-                    engineSchema
-                } else {
-                    querySchema
-                }
+                querySchema
+            }
+            val operation = if (executionHints.newQueryFactory()) {
                 val operationName = executionInput.operationName
                 val deferSupport = executionHints.deferSupport()
                 val operationCache = if (executeOnEngineSchema) engineSchemaOperationCache else querySchemaOperationCache
@@ -229,6 +210,20 @@ internal class NextgenEngine(
                         variables = executionInput.variables,
                         graphQLContext = executionInput.graphQLContext,
                         locale = executionInput.locale,
+                    )
+                }
+            } else {
+                val operationParseOptions = baseParseOptions
+                    .deferSupport(executionHints.deferSupport())
+
+                timer.time(step = RootStep.ExecutableOperationParsing) {
+                    createExecutableNormalizedOperationWithRawVariables(
+                        schema,
+                        queryDocument,
+                        executionInput.operationName,
+                        executionInput.rawVariables,
+                        operationParseOptions
+                            .graphQLContext(executionInput.graphQLContext),
                     )
                 }
             }
@@ -441,7 +436,16 @@ internal class NextgenEngine(
 
 
         val compileResult = timer.time(step = DocumentCompilation) {
-            if (!executionContext.hints.newQueryFactory()) {
+            if (executionContext.hints.newQueryFactory()) {
+                val (document, variables) = compileToDocumentWithNewFactory(
+                    schema = service.underlyingSchema,
+                    operationName = getOperationName(service, executionContext),
+                    fields = topLevelFields,
+                    operationKind = topLevelFields.first().getOperationKind(engineSchema),
+                    forcePrintBareFields = forcePrintBareFields,
+                )
+                CompilerResult(document, variables)
+            } else {
                 compileToDocument(
                     schema = service.underlyingSchema,
                     operationKind = topLevelFields.first().getOperationKind(engineSchema),
@@ -451,15 +455,6 @@ internal class NextgenEngine(
                     deferSupport = executionContext.hints.deferSupport(),
                     forcePrintBareFields = forcePrintBareFields,
                 )
-            } else {
-                val (document, variables) = compileToDocumentWithNewFactory(
-                    schema = service.underlyingSchema,
-                    operationName = getOperationName(service, executionContext),
-                    fields = topLevelFields,
-                    operationKind = topLevelFields.first().getOperationKind(engineSchema),
-                    forcePrintBareFields = forcePrintBareFields,
-                )
-                CompilerResult(document, variables)
             }
         }
 
