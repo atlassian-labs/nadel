@@ -51,17 +51,21 @@ public class `introspection does not show hidden fields snapshot` : TestSnapshot
             ExpectedServiceCall(
                 service = "__introspection",
                 query = """
-                | query introspection_query {
+                | query introspection_query(${'$'}v0: Boolean!) {
                 |   __schema {
                 |     queryType {
-                |       fields(includeDeprecated: false) {
+                |       fields(includeDeprecated: ${'$'}v0) {
                 |         name
                 |       }
                 |     }
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": false
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
@@ -83,8 +87,8 @@ public class `introspection does not show hidden fields snapshot` : TestSnapshot
             ExpectedServiceCall(
                 service = "__introspection",
                 query = """
-                | query introspection_query {
-                |   __type(name: "World") {
+                | query introspection_query(${'$'}v0: String!) {
+                |   __type(name: ${'$'}v0) {
                 |     fields {
                 |       name
                 |     }
@@ -92,7 +96,11 @@ public class `introspection does not show hidden fields snapshot` : TestSnapshot
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "World"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
