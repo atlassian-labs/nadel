@@ -19,6 +19,22 @@ import graphql.language.Node
 import graphql.language.AstTransformer
 import graphql.execution.DataFetcherResult
 import graphql.language.AstPrinter
+import graphql.util.TreeTransformerUtil.changeNode
+import graphql.util.TraverserContext
+import graphql.util.TraversalControl
+import graphql.execution.ValuesResolver
+import graphql.GraphQLContext
+import graphql.schema.InputValueWithState
+import java.util.Locale
+import graphql.schema.idl.ScalarInfo
+import graphql.schema.GraphQLNonNull
+import graphql.schema.GraphQLList
+import graphql.schema.GraphQLInputType
+import graphql.language.VariableReference
+import graphql.language.OperationDefinition
+import graphql.language.NodeVisitorStub
+import graphql.language.Node
+import graphql.language.AstTransformer
 import graphql.language.AstSorter
 import graphql.nadel.Nadel
 import graphql.nadel.NadelExecutionHints
@@ -62,7 +78,7 @@ internal open class CloudIdBatchingHooks : NadelExecutionHooks {
         service: Service,
         field: ExecutableNormalizedField,
     ): Any? {
-        return field.resolvedArguments["cloudId"]
+        return (field.normalizedArguments["cloudId"]?.value as? graphql.language.StringValue)?.value
     }
 }
 

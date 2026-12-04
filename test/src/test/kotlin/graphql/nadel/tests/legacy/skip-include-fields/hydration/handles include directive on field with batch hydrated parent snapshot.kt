@@ -57,7 +57,7 @@ public class `handles include directive on field with batch hydrated parent snap
                 query = """
                 | query (${'$'}v0: [ID]) {
                 |   tests(ids: ${'$'}v0) {
-                |     __typename__skip_include____skip: __typename
+                |     __nadel_placeholder: __typename
                 |     batch_hydration__test__id: id
                 |   }
                 | }
@@ -75,11 +75,11 @@ public class `handles include directive on field with batch hydrated parent snap
                 |   "data": {
                 |     "tests": [
                 |       {
-                |         "__typename__skip_include____skip": "Test",
+                |         "__nadel_placeholder": "Test",
                 |         "batch_hydration__test__id": "Foo-3"
                 |       },
                 |       {
-                |         "__typename__skip_include____skip": "Test",
+                |         "__nadel_placeholder": "Test",
                 |         "batch_hydration__test__id": "Foo-4"
                 |       }
                 |     ]

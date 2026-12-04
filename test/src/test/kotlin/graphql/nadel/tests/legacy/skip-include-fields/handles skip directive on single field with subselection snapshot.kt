@@ -26,7 +26,7 @@ public class `handles skip directive on single field with subselection snapshot`
                 query = """
                 | {
                 |   foo {
-                |     __typename__skip_include____skip: __typename
+                |     __nadel_placeholder: __typename
                 |   }
                 | }
                 """.trimMargin(),
@@ -35,7 +35,7 @@ public class `handles skip directive on single field with subselection snapshot`
                 | {
                 |   "data": {
                 |     "foo": {
-                |       "__typename__skip_include____skip": "Foo"
+                |       "__nadel_placeholder": "Foo"
                 |     }
                 |   }
                 | }

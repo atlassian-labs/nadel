@@ -27,7 +27,7 @@ public class `skip include does not affect other transforms snapshot` : TestSnap
                 | {
                 |   foo {
                 |     foo {
-                |       __typename__skip_include____skip: __typename
+                |       __nadel_placeholder: __typename
                 |     }
                 |     bar: foo {
                 |       id
@@ -41,7 +41,7 @@ public class `skip include does not affect other transforms snapshot` : TestSnap
                 |   "data": {
                 |     "foo": {
                 |       "foo": {
-                |         "__typename__skip_include____skip": "Foo"
+                |         "__nadel_placeholder": "Foo"
                 |       },
                 |       "bar": {
                 |         "id": "FOO-1"

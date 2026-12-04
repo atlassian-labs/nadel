@@ -1,19 +1,19 @@
 package graphql.nadel.engine
 
-import graphql.execution.RawVariables
+import graphql.GraphQLContext
 import graphql.execution.ResultPath
 import graphql.incremental.DeferPayload
 import graphql.incremental.DelayedIncrementalPartialResultImpl
 import graphql.nadel.engine.util.JsonMap
 import graphql.normalized.ExecutableNormalizedOperation
-import graphql.normalized.ExecutableNormalizedOperationFactory
-import graphql.normalized.ExecutableNormalizedOperationFactory.Options.defaultOptions
+import graphql.nadel.query.NadelOperationFactory
 import graphql.parser.Parser
 import graphql.schema.idl.SchemaGenerator
 import org.intellij.lang.annotations.Language
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
+import java.util.Locale
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -800,18 +800,20 @@ class NadelIncrementalResultAccumulatorTest {
         assertTrue(deferred.getData<JsonMap>() == mapOf("issue" to mapOf("id" to "1")))
     }
 
-    private fun makeExecutableNormalizedOperation(
+    private fun makeExecutableOperation(
         @Language("GraphQL")
         document: String,
         variables: JsonMap,
     ): ExecutableNormalizedOperation {
-        return ExecutableNormalizedOperationFactory.createExecutableNormalizedOperationWithRawVariables(
-            schema,
-            Parser().parseDocument(document),
-            null,
-            RawVariables.of(variables),
-            defaultOptions().deferSupport(true),
-        )
+        return NadelOperationFactory(
+            schema = schema,
+            document = Parser().parseDocument(document),
+            operationName = null,
+            maxFieldCount = Int.MAX_VALUE,
+            maxDepthCount = Int.MAX_VALUE,
+            deferSupport = true,
+            cache = null,
+        ).create().makeLegacyExecutable(variables, GraphQLContext.getDefault(), Locale.ROOT)
     }
 
     private fun makeAccumulator(
@@ -820,7 +822,7 @@ class NadelIncrementalResultAccumulatorTest {
         variables: JsonMap = emptyMap(),
     ): NadelIncrementalResultAccumulator {
         return NadelIncrementalResultAccumulator(
-            operation = makeExecutableNormalizedOperation(
+            operation = makeExecutableOperation(
                 document = query,
                 variables = variables,
             ),

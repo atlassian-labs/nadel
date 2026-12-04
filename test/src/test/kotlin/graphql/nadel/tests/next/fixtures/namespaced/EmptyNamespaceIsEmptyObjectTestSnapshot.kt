@@ -40,6 +40,28 @@ public class EmptyNamespaceIsEmptyObjectTestSnapshot : TestSnapshot() {
      */
     override val calls: List<ExpectedServiceCall> = listOf(
             ExpectedServiceCall(
+                service = "__introspection",
+                query = """
+                | {
+                |   namespace {
+                |     __nadel_placeholder: __typename
+                |   }
+                | }
+                """.trimMargin(),
+                variables = "{}",
+                result = """
+                | {
+                |   "data": {
+                |     "namespace": {
+                |       "__nadel_placeholder": "NamespaceQuery"
+                |     }
+                |   }
+                | }
+                """.trimMargin(),
+                delayedResults = listOfJsonStrings(
+                ),
+            ),
+            ExpectedServiceCall(
                 service = "monolith",
                 query = """
                 | {
