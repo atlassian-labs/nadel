@@ -58,7 +58,6 @@ class NadelPrefixTest {
                 "graphql.nadel.engine.blueprint.Factory",
                 "graphql.nadel.engine.blueprint.IntrospectionService",
                 "graphql.nadel.engine.blueprint.SharedTypesAnalysis",
-                "graphql.nadel.engine.document.DocumentPredicates",
                 "graphql.nadel.engine.transform.hydration.batch.BatchedArgumentValue",
                 "graphql.nadel.engine.transform.query.DynamicServiceResolution",
                 "graphql.nadel.engine.transform.result.NotMutableError",
