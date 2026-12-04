@@ -46,9 +46,9 @@ internal class NadelSkipIncludeTransform : NadelTransform<State> {
         }
 
         fun isSkipIncludeArtificialField(enf: ExecutableNormalizedField): Boolean {
-            return isPlaceholderField(enf)
-                || (enf.name == Introspection.TypeNameMetaFieldDef.name
-                    && enf.resultKey == "${Introspection.TypeNameMetaFieldDef.name}__${skipIncludeTag}__${skipFieldName}")
+            return (enf.name == Introspection.TypeNameMetaFieldDef.name
+                && enf.resultKey == "${Introspection.TypeNameMetaFieldDef.name}__${skipIncludeTag}__${skipFieldName}")
+                || isPlaceholderField(enf)
         }
 
         fun isPlaceholderField(enf: ExecutableNormalizedField): Boolean {
