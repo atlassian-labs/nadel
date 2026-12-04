@@ -25,7 +25,7 @@ public class `dynamic service resolution handles inline fragments from multiple 
             ExpectedServiceCall(
                 service = "RepoService",
                 query = """
-                | query (${'$'}v0: ID!) {
+                | query (${'$'}v0: ID) {
                 |   node(id: ${'$'}v0) {
                 |     __typename__type_filter__issueKey: __typename
                 |     id

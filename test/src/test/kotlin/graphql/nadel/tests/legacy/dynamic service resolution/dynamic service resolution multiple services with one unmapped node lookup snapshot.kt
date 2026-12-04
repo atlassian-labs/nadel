@@ -25,7 +25,7 @@ public class `dynamic service resolution multiple services with one unmapped nod
             ExpectedServiceCall(
                 service = "IssueService",
                 query = """
-                | query (${'$'}v0: ID!) {
+                | query (${'$'}v0: ID) {
                 |   issue: node(id: ${'$'}v0) {
                 |     id
                 |     ... on Issue {

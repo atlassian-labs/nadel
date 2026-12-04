@@ -213,7 +213,7 @@ class NadelOperationCacheTest {
         assertEquals(emptyList(), result.errors)
         assertEquals(mapOf("echo" to mapOf("value" to "first")), result.getData<JsonMap>())
         assertEquals(listOf(0, 0), caches.map { it.misses.get() })
-        assertEquals(emptyMap(), serviceExecutions.single().variables)
+        assertEquals(mapOf("v0" to "first"), serviceExecutions.single().variables)
     }
 
     @Test

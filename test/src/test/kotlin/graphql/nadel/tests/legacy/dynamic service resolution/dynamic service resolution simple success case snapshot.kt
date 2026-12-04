@@ -24,7 +24,7 @@ public class `dynamic service resolution simple success case snapshot` : TestSna
             ExpectedServiceCall(
                 service = "RepoService",
                 query = """
-                | query (${'$'}v0: ID!) {
+                | query (${'$'}v0: ID) {
                 |   node(id: ${'$'}v0) {
                 |     id
                 |     ... on PullRequest {

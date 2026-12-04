@@ -24,8 +24,8 @@ public class `extending types via hydration returning a connection snapshot` : T
             ExpectedServiceCall(
                 service = "Association",
                 query = """
-                | query (${'$'}v0: ID, ${'$'}v1: Filter) {
-                |   association(filter: ${'$'}v1, id: ${'$'}v0) {
+                | query (${'$'}v0: Filter, ${'$'}v1: ID) {
+                |   association(filter: ${'$'}v0, id: ${'$'}v1) {
                 |     nodes {
                 |       __typename__hydration__page: __typename
                 |       hydration__page__pageId: pageId
@@ -35,10 +35,10 @@ public class `extending types via hydration returning a connection snapshot` : T
                 """.trimMargin(),
                 variables = """
                 | {
-                |   "v0": "ISSUE-1",
-                |   "v1": {
+                |   "v0": {
                 |     "name": "value"
-                |   }
+                |   },
+                |   "v1": "ISSUE-1"
                 | }
                 """.trimMargin(),
                 result = """
