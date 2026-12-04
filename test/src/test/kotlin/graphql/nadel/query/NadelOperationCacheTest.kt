@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.future.await
 import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -36,46 +37,40 @@ class NadelOperationCacheTest {
     @Test
     fun `query content is reused across fresh parses and different variables`() = runTest {
         // Given
-        val nadel = makeNadel()
         val firstQuery = query.toCharArray().concatToString()
         val secondQuery = query.toCharArray().concatToString()
         assertEquals(firstQuery, secondQuery)
         assertNotSame(firstQuery, secondQuery)
 
-        try {
-            // When
-            val first = nadel.execute(input(query = firstQuery)).await()
-            val cachedOperation = caches[1].operations.values.single()
-            val second = nadel.execute(
-                input(query = secondQuery, variables = mapOf("value" to "second", "includeExtra" to true)),
-            ).await()
+        // When
+        val first = nadel.execute(input(query = firstQuery)).await()
+        val cachedOperation = caches[1].operations.values.single()
+        val second = nadel.execute(
+            input(query = secondQuery, variables = mapOf("value" to "second", "includeExtra" to true)),
+        ).await()
 
-            // Then
-            assertEquals(emptyList(), first.errors)
-            assertEquals(emptyList(), second.errors)
-            assertEquals(mapOf("echo" to mapOf("value" to "first")), first.getData<JsonMap>())
-            assertEquals(
-                mapOf("echo" to mapOf("value" to "second", "extra" to "extra-second")),
-                second.getData<JsonMap>(),
-            )
-            assertSame(cachedOperation, caches[1].operations.values.single())
-            assertEquals(listOf(0, 1), caches.map { it.misses.get() })
-            assertEquals(1, timedSteps.count { it == RootStep.OperationParsing })
-            assertEquals(2, timedSteps.count { it == RootStep.OperationBuilding })
-            assertEquals(
-                listOf(mapOf("v0" to "first"), mapOf("v0" to "second")),
-                serviceExecutions.map { it.variables },
-            )
-            assertEquals(mapOf("conditions" to 2, "possibleTypes" to 2, "narrowing" to 2), cacheCreations.groupingBy { it }.eachCount())
-        } finally {
-            nadel.close()
-        }
+        // Then
+        assertEquals(emptyList(), first.errors)
+        assertEquals(emptyList(), second.errors)
+        assertEquals(mapOf("echo" to mapOf("value" to "first")), first.getData<JsonMap>())
+        assertEquals(
+            mapOf("echo" to mapOf("value" to "second", "extra" to "extra-second")),
+            second.getData<JsonMap>(),
+        )
+        assertSame(cachedOperation, caches[1].operations.values.single())
+        assertEquals(listOf(0, 1), caches.map { it.misses.get() })
+        assertEquals(1, timedSteps.count { it == RootStep.OperationParsing })
+        assertEquals(2, timedSteps.count { it == RootStep.OperationBuilding })
+        assertEquals(
+            listOf(mapOf("v0" to "first"), mapOf("v0" to "second")),
+            serviceExecutions.map { it.variables },
+        )
+        assertEquals(mapOf("conditions" to 2, "possibleTypes" to 2, "narrowing" to 2), cacheCreations.groupingBy { it }.eachCount())
     }
 
     @Test
     fun `different query content has separate cache entries`() = runTest {
         // Given
-        val nadel = makeNadel()
         val differentQuery = """
             query Echo(${'$'}value: String!) {
                 renamed: echo(value: ${'$'}value) {
@@ -84,26 +79,21 @@ class NadelOperationCacheTest {
             }
         """.trimIndent()
 
-        try {
-            // When
-            val first = nadel.execute(input()).await()
-            val second = nadel.execute(input(query = differentQuery)).await()
+        // When
+        val first = nadel.execute(input()).await()
+        val second = nadel.execute(input(query = differentQuery)).await()
 
-            // Then
-            assertEquals(emptyList(), first.errors)
-            assertEquals(emptyList(), second.errors)
-            assertEquals(mapOf("echo" to mapOf("value" to "first")), first.getData<JsonMap>())
-            assertEquals(mapOf("renamed" to mapOf("value" to "first")), second.getData<JsonMap>())
-            assertEquals(listOf(0, 2), caches.map { it.misses.get() })
-        } finally {
-            nadel.close()
-        }
+        // Then
+        assertEquals(emptyList(), first.errors)
+        assertEquals(emptyList(), second.errors)
+        assertEquals(mapOf("echo" to mapOf("value" to "first")), first.getData<JsonMap>())
+        assertEquals(mapOf("renamed" to mapOf("value" to "first")), second.getData<JsonMap>())
+        assertEquals(listOf(0, 2), caches.map { it.misses.get() })
     }
 
     @Test
     fun `operation names have separate cache entries`() = runTest {
         // Given
-        val nadel = makeNadel()
         val multipleOperations = """
             query First(${'$'}value: String!) {
                 echo(value: ${'$'}value) {
@@ -118,58 +108,48 @@ class NadelOperationCacheTest {
             }
         """.trimIndent()
 
-        try {
-            // When
-            val first = nadel.execute(input(query = multipleOperations, operationName = "First")).await()
-            val second = nadel.execute(input(query = multipleOperations, operationName = "Second")).await()
+        // When
+        val first = nadel.execute(input(query = multipleOperations, operationName = "First")).await()
+        val second = nadel.execute(input(query = multipleOperations, operationName = "Second")).await()
 
-            // Then
-            assertEquals(emptyList(), first.errors)
-            assertEquals(emptyList(), second.errors)
-            assertEquals(mapOf("echo" to mapOf("value" to "first")), first.getData<JsonMap>())
-            assertEquals(
-                mapOf("echo" to mapOf("value" to "first", "extra" to "extra-first")),
-                second.getData<JsonMap>(),
-            )
-            assertEquals(listOf(0, 2), caches.map { it.misses.get() })
-        } finally {
-            nadel.close()
-        }
+        // Then
+        assertEquals(emptyList(), first.errors)
+        assertEquals(emptyList(), second.errors)
+        assertEquals(mapOf("echo" to mapOf("value" to "first")), first.getData<JsonMap>())
+        assertEquals(
+            mapOf("echo" to mapOf("value" to "first", "extra" to "extra-first")),
+            second.getData<JsonMap>(),
+        )
+        assertEquals(listOf(0, 2), caches.map { it.misses.get() })
     }
 
     @Test
     fun `engine and query schemas have separate caches`() = runTest {
         // Given
-        val nadel = makeNadel()
 
-        try {
-            // When
-            val queryResult = nadel.execute(input()).await()
-            val engineResult = nadel.execute(input(executeOnEngineSchema = true)).await()
-            val repeatedQueryResult = nadel.execute(input()).await()
-            val repeatedEngineResult = nadel.execute(input(executeOnEngineSchema = true)).await()
+        // When
+        val queryResult = nadel.execute(input()).await()
+        val engineResult = nadel.execute(input(executeOnEngineSchema = true)).await()
+        val repeatedQueryResult = nadel.execute(input()).await()
+        val repeatedEngineResult = nadel.execute(input(executeOnEngineSchema = true)).await()
 
-            // Then
-            listOf(queryResult, engineResult, repeatedQueryResult, repeatedEngineResult).forEach { result ->
-                assertEquals(emptyList(), result.errors)
-                assertEquals(mapOf("echo" to mapOf("value" to "first")), result.getData<JsonMap>())
-            }
-            assertEquals(2, caches.size)
-            assertNotSame(caches[0], caches[1])
-            assertEquals(listOf(1, 1), caches.map { it.misses.get() })
-            assertNotSame(
-                caches[0].operations.values.single(),
-                caches[1].operations.values.single(),
-            )
-        } finally {
-            nadel.close()
+        // Then
+        listOf(queryResult, engineResult, repeatedQueryResult, repeatedEngineResult).forEach { result ->
+            assertEquals(emptyList(), result.errors)
+            assertEquals(mapOf("echo" to mapOf("value" to "first")), result.getData<JsonMap>())
         }
+        assertEquals(2, caches.size)
+        assertNotSame(caches[0], caches[1])
+        assertEquals(listOf(1, 1), caches.map { it.misses.get() })
+        assertNotSame(
+            caches[0].operations.values.single(),
+            caches[1].operations.values.single(),
+        )
     }
 
     @Test
     fun `defer support has separate cache entries`() = runTest {
         // Given
-        val nadel = makeNadel()
         val deferredQuery = """
             query Echo(${'$'}value: String!) {
                 echo(value: ${'$'}value) {
@@ -181,38 +161,33 @@ class NadelOperationCacheTest {
             }
         """.trimIndent()
 
-        try {
-            // When
-            val deferred = nadel.execute(input(query = deferredQuery, deferSupport = true)).await()
-            val incremental = assertIs<IncrementalExecutionResult>(deferred)
-            val partials = incremental.incrementalItemPublisher.asFlow().toList()
-            val nonDeferred = nadel.execute(input(query = deferredQuery)).await()
+        // When
+        val deferred = nadel.execute(input(query = deferredQuery, deferSupport = true)).await()
+        val incremental = assertIs<IncrementalExecutionResult>(deferred)
+        val partials = incremental.incrementalItemPublisher.asFlow().toList()
+        val nonDeferred = nadel.execute(input(query = deferredQuery)).await()
 
-            // Then
-            assertEquals(emptyList(), deferred.errors)
-            assertEquals(emptyList(), nonDeferred.errors)
-            assertFalse(nonDeferred is IncrementalExecutionResult)
-            val expectedData = mapOf("echo" to mapOf("value" to "first", "extra" to "extra-first"))
-            assertEquals(
-                expectedData,
-                combineExecutionResults(deferred.toSpecification(), partials.map { it.toSpecification() })["data"],
-            )
-            assertEquals(expectedData, nonDeferred.getData<JsonMap>())
-            assertEquals(listOf(0, 2), caches.map { it.misses.get() })
-        } finally {
-            nadel.close()
-        }
+        // Then
+        assertEquals(emptyList(), deferred.errors)
+        assertEquals(emptyList(), nonDeferred.errors)
+        assertFalse(nonDeferred is IncrementalExecutionResult)
+        val expectedData = mapOf("echo" to mapOf("value" to "first", "extra" to "extra-first"))
+        assertEquals(
+            expectedData,
+            combineExecutionResults(deferred.toSpecification(), partials.map { it.toSpecification() })["data"],
+        )
+        assertEquals(expectedData, nonDeferred.getData<JsonMap>())
+        assertEquals(listOf(0, 2), caches.map { it.misses.get() })
     }
 
     @Test
     fun `Nadel instances create their own caches`() = runTest {
         // Given
-        val firstNadel = makeNadel()
         val secondNadel = makeNadel()
 
         try {
             // When
-            val first = firstNadel.execute(input()).await()
+            val first = nadel.execute(input()).await()
             val second = secondNadel.execute(input()).await()
 
             // Then
@@ -223,7 +198,6 @@ class NadelOperationCacheTest {
             assertNotSame(caches[1], caches[3])
             assertEquals(listOf(0, 1, 0, 1), caches.map { it.misses.get() })
         } finally {
-            firstNadel.close()
             secondNadel.close()
         }
     }
@@ -231,47 +205,37 @@ class NadelOperationCacheTest {
     @Test
     fun `the legacy factory does not use operation caches`() = runTest {
         // Given
-        val nadel = makeNadel()
 
-        try {
-            // When
-            val result = nadel.execute(input(newQueryFactory = false)).await()
+        // When
+        val result = nadel.execute(input(newQueryFactory = false)).await()
 
-            // Then
-            assertEquals(emptyList(), result.errors)
-            assertEquals(mapOf("echo" to mapOf("value" to "first")), result.getData<JsonMap>())
-            assertEquals(listOf(0, 0), caches.map { it.misses.get() })
-            assertEquals(emptyMap(), serviceExecutions.single().variables)
-        } finally {
-            nadel.close()
-        }
+        // Then
+        assertEquals(emptyList(), result.errors)
+        assertEquals(mapOf("echo" to mapOf("value" to "first")), result.getData<JsonMap>())
+        assertEquals(listOf(0, 0), caches.map { it.misses.get() })
+        assertEquals(emptyMap(), serviceExecutions.single().variables)
     }
 
     @Test
     fun `concurrent requests reuse the operation with independent variables`() = runTest {
         // Given
-        val nadel = makeNadel()
         val values = listOf("first", "second", "third")
 
-        try {
-            // When
-            val requests = values.map { value ->
-                nadel.execute(input(variables = mapOf("value" to value)))
-            }
-            val results = requests.map { it.await() }
-
-            // Then
-            results.forEach { result ->
-                assertEquals(emptyList(), result.errors)
-            }
-            assertEquals(
-                values.map { value -> mapOf("echo" to mapOf("value" to value)) },
-                results.map { it.getData<JsonMap>() },
-            )
-            assertEquals(listOf(0, 1), caches.map { it.misses.get() })
-        } finally {
-            nadel.close()
+        // When
+        val requests = values.map { value ->
+            nadel.execute(input(variables = mapOf("value" to value)))
         }
+        val results = requests.map { it.await() }
+
+        // Then
+        results.forEach { result ->
+            assertEquals(emptyList(), result.errors)
+        }
+        assertEquals(
+            values.map { value -> mapOf("echo" to mapOf("value" to value)) },
+            results.map { it.getData<JsonMap>() },
+        )
+        assertEquals(listOf(0, 1), caches.map { it.misses.get() })
     }
 
     private val serviceExecutions = ConcurrentLinkedQueue<ServiceExecutionParameters>()
@@ -294,6 +258,12 @@ class NadelOperationCacheTest {
     }
     private val caches = mutableListOf<TestOperationCache>()
     private val timedSteps = ConcurrentLinkedQueue<Step>()
+    private val nadel = makeNadel()
+
+    @AfterEach
+    fun tearDown() {
+        nadel.close()
+    }
 
     private fun makeNadel(): Nadel {
         val schema = """
@@ -343,7 +313,6 @@ class NadelOperationCacheTest {
             .build()
     }
 
-
     private class TestOperationCache : NadelOperationCache {
         val operations = ConcurrentHashMap<NadelOperationCache.Key, NadelOperation>()
         val misses = AtomicInteger()
@@ -389,5 +358,4 @@ class NadelOperationCacheTest {
             )
             .build()
     }
-
 }
