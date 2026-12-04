@@ -26,20 +26,38 @@ public class InputObjectFieldDefaultsTestSnapshot : TestSnapshot() {
      * ```graphql
      * query Defaults(
      *   $input: ExampleInput!
-     *   $defaultInput: ExampleInput! = {required: "variable default"}
+     *   $defaultInput: ExampleInput! = { required: "variable default" }
      *   $missingLabel: String
      *   $missingLimit: Int
      *   $nullLabel: String
      * ) {
-     *   literal: echo(input: {required: "literal"})
+     *   literal: echo(input: { required: "literal" })
      *   variable: echo(input: $input)
      *   variableDefault: echo(input: $defaultInput)
-     *   missingVariables: echo(input: {required: "missing variables", label: $missingLabel, limit:
-     * $missingLimit})
-     *   explicitNulls: echo(input: {required: "nulls", label: $nullLabel, nested: null, items:
-     * null})
-     *   overrides: echo(input: {required: "overrides", limit: 0, label: "custom", nested: {enabled:
-     * false}, items: [{enabled: false}]})
+     *   missingVariables: echo(
+     *     input: {
+     *       required: "missing variables"
+     *       label: $missingLabel
+     *       limit: $missingLimit
+     *     }
+     *   )
+     *   explicitNulls: echo(
+     *     input: {
+     *         required: "nulls"
+     *         label: $nullLabel
+     *         nested: null
+     *         items: null
+     *     }
+     *   )
+     *   overrides: echo(
+     *     input: {
+     *       required: "overrides"
+     *       limit: 0
+     *       label: "custom"
+     *       nested: { enabled: false }
+     *       items: [{ enabled: false }]
+     *     }
+     *   )
      * }
      * ```
      *
