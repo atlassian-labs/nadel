@@ -59,7 +59,19 @@ fun combineExecutionResults(result: JsonMap, incrementalResults: List<JsonMap>):
 private fun setDeferred(result: JsonMap, path: List<Any>, data: Any) {
     val parent = result.getValueAt(path)
     @Suppress("UNCHECKED_CAST")
-    (parent as MutableJsonMap?)?.putAll(data as JsonMap)
+    (parent as MutableJsonMap?)?.mergeDeferredData(data as JsonMap)
+}
+
+private fun MutableJsonMap.mergeDeferredData(data: JsonMap) {
+    for ((key, value) in data) {
+        val existing = this[key]
+        if (existing is MutableMap<*, *> && value is Map<*, *>) {
+            @Suppress("UNCHECKED_CAST")
+            (existing as MutableJsonMap).mergeDeferredData(value as JsonMap)
+        } else {
+            this[key] = value
+        }
+    }
 }
 
 private fun JsonMap.getValueAt(path: List<Any>): Any? {

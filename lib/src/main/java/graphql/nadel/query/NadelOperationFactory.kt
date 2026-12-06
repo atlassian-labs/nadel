@@ -2,7 +2,6 @@ package graphql.nadel.query
 
 import graphql.Directives.DeferDirective
 import graphql.execution.UnknownOperationException
-import graphql.language.Directive
 import graphql.language.DirectivesContainer
 import graphql.language.Document
 import graphql.language.Field
@@ -10,7 +9,6 @@ import graphql.language.FragmentDefinition
 import graphql.language.FragmentSpread
 import graphql.language.NamedNode
 import graphql.language.Selection
-import graphql.language.StringValue
 import graphql.nadel.engine.util.getField
 import graphql.nadel.engine.util.getOperationDefinitionOrNull
 import graphql.nadel.engine.util.groupByTo
@@ -156,7 +154,7 @@ class NadelOperationFactory(
             throw NadelParseOperationMaxDepthExceededException(maxDepthCount)
         }
 
-        val deferExecutionCache = IdentityHashMap<Directive, NadelDeferExecution>()
+        val deferExecutionFactory = NadelDeferExecutionFactory(variablesDefinitions)
 
         val selectedFieldsByMergeKey = selections
             .flatMap { selection ->
@@ -166,7 +164,7 @@ class NadelOperationFactory(
                     selection = selection.selection,
                     includeDependsOn = selection.includeDependsOn,
                     deferExecution = null,
-                    deferExecutionCache = deferExecutionCache,
+                    deferExecutionFactory = deferExecutionFactory,
                 )
             }
             .flatMap { selectedField ->
@@ -178,7 +176,7 @@ class NadelOperationFactory(
                             objectTypeCondition = objectTypeCondition,
                             field = selectedField.field,
                             variableDefinitions = variablesDefinitions,
-                            isDeferred = selectedField.deferExecution != null,
+                            deferExecution = selectedField.deferExecution,
                         )
                         signatureKey to selectedField
                     }
@@ -333,7 +331,7 @@ class NadelOperationFactory(
         selection: Selection<*>,
         includeDependsOn: NadelIncludeDependsOn,
         deferExecution: NadelDeferExecution?,
-        deferExecutionCache: MutableMap<Directive, NadelDeferExecution>,
+        deferExecutionFactory: NadelDeferExecutionFactory,
     ): Sequence<SelectedField> {
         return getSelectedFields(
             typeConditions = listOf(typeCondition),
@@ -341,7 +339,7 @@ class NadelOperationFactory(
             selection = selection,
             includeDependsOn = includeDependsOn,
             deferExecution = deferExecution,
-            deferExecutionCache = deferExecutionCache,
+            deferExecutionFactory = deferExecutionFactory,
         )
     }
 
@@ -354,7 +352,7 @@ class NadelOperationFactory(
         selection: Selection<*>,
         includeDependsOn: NadelIncludeDependsOn,
         deferExecution: NadelDeferExecution?,
-        deferExecutionCache: MutableMap<Directive, NadelDeferExecution>,
+        deferExecutionFactory: NadelDeferExecutionFactory,
     ): Sequence<SelectedField> {
         val selectionIncludeCondition = includeDependsOn.and(getIncludeDependsOn(selection))
 
@@ -375,7 +373,7 @@ class NadelOperationFactory(
                 val fragmentTypeCondition = schema.getType(fragmentDefinition.typeCondition.name) as GraphQLUnmodifiedType
                 val typeConditions = typeConditions + fragmentTypeCondition
                 val originalTypeConditions = originalTypeConditions + fragmentTypeCondition
-                val deferExecution = fragmentSpread.getDeferExecutionOrNull(typeConditions, deferExecutionCache)
+                val deferExecution = fragmentSpread.getDeferExecutionOrNull(typeConditions, deferExecution, deferExecutionFactory) ?: deferExecution
 
                 fragmentDefinition.selectionSet.selections
                     .asSequence()
@@ -386,7 +384,7 @@ class NadelOperationFactory(
                             selection = fragmentSelection,
                             includeDependsOn = selectionIncludeCondition,
                             deferExecution = deferExecution,
-                            deferExecutionCache = deferExecutionCache,
+                            deferExecutionFactory = deferExecutionFactory,
                         )
                     }
             },
@@ -398,7 +396,7 @@ class NadelOperationFactory(
 
                 val typeConditions = if (fragmentTypeCondition == null) typeConditions else (typeConditions + fragmentTypeCondition)
                 val originalTypeConditions = if (fragmentTypeCondition == null) originalTypeConditions else (originalTypeConditions + fragmentTypeCondition)
-                val deferExecution = inlineFragment.getDeferExecutionOrNull(typeConditions, deferExecutionCache)
+                val deferExecution = inlineFragment.getDeferExecutionOrNull(typeConditions, deferExecution, deferExecutionFactory) ?: deferExecution
 
                 inlineFragment.selectionSet.selections
                     .asSequence()
@@ -409,7 +407,7 @@ class NadelOperationFactory(
                             selection = fragmentSelection,
                             includeDependsOn = selectionIncludeCondition,
                             deferExecution = deferExecution,
-                            deferExecutionCache = deferExecutionCache,
+                            deferExecutionFactory = deferExecutionFactory,
                         )
                     }
             },
@@ -534,36 +532,17 @@ class NadelOperationFactory(
 
     private fun DirectivesContainer<*>.getDeferExecutionOrNull(
         typeConditions: List<GraphQLUnmodifiedType>,
-        deferExecutionCache: MutableMap<Directive, NadelDeferExecution>,
+        parent: NadelDeferExecution?,
+        deferExecutionFactory: NadelDeferExecutionFactory,
     ): NadelDeferExecution? {
-        if (!deferSupport || !hasDirective(DeferDirective.name)) {
-            return null
-        }
-
-        val deferDirective = getDirectives(DeferDirective.name).single()
-        val objectTypeConditions = getObjectTypeConditions(typeConditions)
-        val cachedExecution = deferExecutionCache[deferDirective]
-        if (cachedExecution != null) {
-            cachedExecution.objectTypeConditions.addAll(objectTypeConditions)
-            return cachedExecution
-        }
-
-        val label = (deferDirective.getArgument("label")?.value as StringValue?)?.value
-
-        val includeDependsOn = deferDirective.getArgument("if")?.let { ifArgument ->
-            NadelIncludeDependsOn.from(
-                value = ifArgument.value,
-                truthy = true,
-                variableDefinitions = variablesDefinitions,
+        return if (deferSupport && hasDirective(DeferDirective.name)) {
+            deferExecutionFactory.create(
+                directive = getDirectives(DeferDirective.name).single(),
+                objectTypeConditions = getObjectTypeConditions(typeConditions),
+                parent = parent,
             )
-        }
-
-        return NadelDeferExecution(
-            label = label,
-            objectTypeConditions = objectTypeConditions.toMutableSet(),
-            includeDependsOn = includeDependsOn ?: NadelIncludeDependsOn.True,
-        ).also {
-            deferExecutionCache[deferDirective] = it
+        } else {
+            null
         }
     }
 
