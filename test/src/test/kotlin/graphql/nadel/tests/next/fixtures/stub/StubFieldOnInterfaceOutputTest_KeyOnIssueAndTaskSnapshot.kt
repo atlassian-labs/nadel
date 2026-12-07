@@ -26,12 +26,7 @@ public class StubFieldOnInterfaceOutputTest_KeyOnIssueAndTaskSnapshot : TestSnap
                 query = """
                 | {
                 |   issues {
-                |     ... on Issue {
-                |       __typename__stubbed__key: __typename
-                |     }
-                |     ... on Task {
-                |       __typename__stubbed__key: __typename
-                |     }
+                |     __typename__stubbed__key: __typename
                 |   }
                 | }
                 """.trimMargin(),

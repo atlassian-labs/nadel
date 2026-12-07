@@ -1,9 +1,7 @@
 package graphql.nadel.tests.next.fixtures.hydration.statics
 
 import graphql.nadel.tests.next.NadelIntegrationTest
-import org.junit.jupiter.api.Disabled
 
-@Disabled("Has been broken for years but test was previously passing as downstream variables were disabled")
 class StaticHydrationScalarFieldTest : NadelIntegrationTest(
     query = """
         query {

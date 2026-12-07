@@ -30,7 +30,7 @@ public class `handles include directive on field with deep renamed parent snapsh
                 |     __typename__deep_rename__bar: __typename
                 |     deep_rename__bar__details: details {
                 |       bar {
-                |         __typename__skip_include____skip: __typename
+                |         __nadel_placeholder: __typename
                 |       }
                 |     }
                 |   }
@@ -43,7 +43,7 @@ public class `handles include directive on field with deep renamed parent snapsh
                 |     "foo": {
                 |       "deep_rename__bar__details": {
                 |         "bar": {
-                |           "__typename__skip_include____skip": "Bar"
+                |           "__nadel_placeholder": "Bar"
                 |         }
                 |       },
                 |       "__typename__deep_rename__bar": "Foo"

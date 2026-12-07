@@ -1,14 +1,14 @@
 package graphql.nadel.result
 
-import graphql.execution.RawVariables
+import graphql.GraphQLContext
 import graphql.nadel.NadelServiceExecutionResultImpl
 import graphql.nadel.engine.util.JsonMap
-import graphql.normalized.ExecutableNormalizedOperationFactory
-import graphql.normalized.ExecutableNormalizedOperationFactory.Options.defaultOptions
+import graphql.nadel.query.NadelOperationFactory
 import graphql.parser.Parser
 import graphql.schema.idl.SchemaGenerator
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
+import java.util.Locale
 import kotlin.test.assertEquals
 
 class NadelResultMergerTest {
@@ -40,13 +40,15 @@ class NadelResultMergerTest {
 
         fun execute(testCase: TestCase) {
             // Given
-            val operation = ExecutableNormalizedOperationFactory.createExecutableNormalizedOperationWithRawVariables(
-                schema,
-                Parser().parseDocument(testCase.query),
-                null,
-                RawVariables.emptyVariables(),
-                defaultOptions().deferSupport(testCase.deferSupport),
-            )
+            val operation = NadelOperationFactory(
+                schema = schema,
+                document = Parser().parseDocument(testCase.query),
+                operationName = null,
+                maxFieldCount = Int.MAX_VALUE,
+                maxDepthCount = Int.MAX_VALUE,
+                deferSupport = testCase.deferSupport,
+                cache = null,
+            ).create().makeLegacyExecutable(emptyMap(), GraphQLContext.getDefault(), Locale.ROOT)
             val serviceResult = NadelServiceExecutionResultImpl(data = testCase.data.toMutableMap())
 
             // When
@@ -161,6 +163,91 @@ class NadelResultMergerTest {
             //     data = mapOf("namespace" to mutableMapOf("optional" to "value")),
             //     expectedData = mapOf("namespace" to null),
             // ),
+        ).map { testCase ->
+            DynamicTest.dynamicTest(testCase.name) {
+                execute(testCase)
+            }
+        }
+    }
+
+    @TestFactory
+    fun `merges namespaced results without requiring artificial fields`(): List<DynamicTest> {
+        data class TestCase(
+            val name: String,
+            val query: String,
+            val data: JsonMap,
+            val expectedData: JsonMap,
+        )
+
+        fun execute(testCase: TestCase) {
+            // Given
+            val operation = NadelOperationFactory(
+                schema = schema,
+                document = Parser().parseDocument(testCase.query),
+                operationName = null,
+                maxFieldCount = Int.MAX_VALUE,
+                maxDepthCount = Int.MAX_VALUE,
+                deferSupport = true,
+                cache = null,
+            ).create().makeLegacyExecutable(emptyMap(), GraphQLContext.getDefault(), Locale.ROOT)
+            val serviceResult = NadelServiceExecutionResultImpl(data = testCase.data.toMutableMap())
+
+            // When
+            val result = NadelResultMerger.mergeResults(operation.topLevelFields, schema, listOf(serviceResult))
+
+            // Then
+            assertEquals(testCase.expectedData, result.getData<JsonMap?>())
+        }
+
+        return listOf(
+            TestCase(
+                name = "removed placeholder leaves an empty namespace",
+                query = "{ namespace { optional @skip(if: true) } }",
+                data = mapOf("namespace" to mutableMapOf<String, Any?>()),
+                expectedData = mapOf("namespace" to emptyMap<String, Any?>()),
+            ),
+            TestCase(
+                name = "missing namespace is created when only its placeholder was selected",
+                query = "{ namespace { optional @skip(if: true) } }",
+                data = emptyMap(),
+                expectedData = mapOf("namespace" to emptyMap<String, Any?>()),
+            ),
+            TestCase(
+                name = "explicit null namespace is preserved when only its placeholder was selected",
+                query = "{ namespace { optional @skip(if: true) } }",
+                data = mapOf("namespace" to null),
+                expectedData = mapOf("namespace" to null),
+            ),
+            TestCase(
+                name = "client-selected typename is preserved",
+                query = "{ namespace { __typename } }",
+                data = mapOf("namespace" to mutableMapOf("__typename" to "Namespace")),
+                expectedData = mapOf("namespace" to mapOf("__typename" to "Namespace")),
+            ),
+            TestCase(
+                name = "client-selected aliased typename is preserved",
+                query = "{ namespace { kind: __typename } }",
+                data = mapOf("namespace" to mutableMapOf("kind" to "Namespace")),
+                expectedData = mapOf("namespace" to mapOf("kind" to "Namespace")),
+            ),
+            TestCase(
+                name = "missing legacy artificial typename still nulls the namespace",
+                query = "{ namespace { __typename__skip_include____skip: __typename } }",
+                data = mapOf("namespace" to mutableMapOf<String, Any?>()),
+                expectedData = mapOf("namespace" to null),
+            ),
+            TestCase(
+                name = "missing client-selected typename still nulls the namespace",
+                query = "{ namespace { kind: __typename } }",
+                data = mapOf("namespace" to mutableMapOf<String, Any?>()),
+                expectedData = mapOf("namespace" to null),
+            ),
+            TestCase(
+                name = "missing real non-null child still nulls the namespace",
+                query = "{ namespace { required } }",
+                data = mapOf("namespace" to mutableMapOf<String, Any?>()),
+                expectedData = mapOf("namespace" to null),
+            ),
         ).map { testCase ->
             DynamicTest.dynamicTest(testCase.name) {
                 execute(testCase)

@@ -6,6 +6,7 @@ import graphql.nadel.ServiceExecution
 import graphql.nadel.engine.NadelExecutionContext
 import graphql.nadel.hooks.NadelExecutionHooks
 import graphql.nadel.tests.next.NadelIntegrationTest
+import graphql.language.StringValue
 import graphql.normalized.ExecutableNormalizedField
 import kotlin.test.assertEquals
 
@@ -54,7 +55,7 @@ class BatchRootFieldsByShardTest : NadelIntegrationTest(
         val serviceExecution = super.makeServiceExecution(service)
         return ServiceExecution { parameters ->
             val fields = parameters.executableNormalizedFields
-            val shard = fields.map { it.resolvedArguments["cloudId"] }.distinct().single()
+            val shard = fields.map { (it.normalizedArguments.getValue("cloudId").value as StringValue).value }.distinct().single()
             val expectedAliases = when (shard) {
                 "site-1" -> listOf("a", "b")
                 "site-2" -> listOf("c")
@@ -80,7 +81,7 @@ class BatchRootFieldsByShardTest : NadelIntegrationTest(
                         service: graphql.nadel.Service,
                         field: ExecutableNormalizedField,
                     ): Any? {
-                        return field.resolvedArguments["cloudId"]
+                        return (field.normalizedArguments.getValue("cloudId").value as StringValue).value
                     }
                 },
             )

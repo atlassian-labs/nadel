@@ -25,7 +25,7 @@ public class `typename is passed on queries using dynamic resolved services snap
             ExpectedServiceCall(
                 service = "RepoService",
                 query = """
-                | query (${'$'}v0: ID!) {
+                | query (${'$'}v0: ID) {
                 |   node(id: ${'$'}v0) {
                 |     __typename
                 |     id

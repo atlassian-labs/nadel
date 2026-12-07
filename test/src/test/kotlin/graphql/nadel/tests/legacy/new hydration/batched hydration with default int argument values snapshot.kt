@@ -71,8 +71,8 @@ public class `batched hydration with default int argument values snapshot` : Tes
             ExpectedServiceCall(
                 service = "UserService",
                 query = """
-                | query (${'$'}v0: Int, ${'$'}v1: [ID]) {
-                |   usersByIds(id: ${'$'}v1, test: ${'$'}v0) {
+                | query (${'$'}v0: [ID], ${'$'}v1: Int) {
+                |   usersByIds(id: ${'$'}v0, test: ${'$'}v1) {
                 |     id
                 |     batch_hydration__authors__id: id
                 |   }
@@ -80,12 +80,12 @@ public class `batched hydration with default int argument values snapshot` : Tes
                 """.trimMargin(),
                 variables = """
                 | {
-                |   "v0": 42,
-                |   "v1": [
+                |   "v0": [
                 |     "USER-1",
                 |     "USER-2",
                 |     "USER-3"
-                |   ]
+                |   ],
+                |   "v1": 42
                 | }
                 """.trimMargin(),
                 result = """
@@ -114,8 +114,8 @@ public class `batched hydration with default int argument values snapshot` : Tes
             ExpectedServiceCall(
                 service = "UserService",
                 query = """
-                | query (${'$'}v0: Int, ${'$'}v1: [ID]) {
-                |   usersByIds(id: ${'$'}v1, test: ${'$'}v0) {
+                | query (${'$'}v0: [ID], ${'$'}v1: Int) {
+                |   usersByIds(id: ${'$'}v0, test: ${'$'}v1) {
                 |     id
                 |     batch_hydration__authors__id: id
                 |   }
@@ -123,11 +123,11 @@ public class `batched hydration with default int argument values snapshot` : Tes
                 """.trimMargin(),
                 variables = """
                 | {
-                |   "v0": 42,
-                |   "v1": [
+                |   "v0": [
                 |     "USER-4",
                 |     "USER-5"
-                |   ]
+                |   ],
+                |   "v1": 42
                 | }
                 """.trimMargin(),
                 result = """

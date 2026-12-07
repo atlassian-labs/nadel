@@ -62,7 +62,7 @@ internal open class CloudIdBatchingHooks : NadelExecutionHooks {
         service: Service,
         field: ExecutableNormalizedField,
     ): Any? {
-        return field.resolvedArguments["cloudId"]
+        return (field.normalizedArguments["cloudId"]?.value as? graphql.language.StringValue)?.value
     }
 }
 

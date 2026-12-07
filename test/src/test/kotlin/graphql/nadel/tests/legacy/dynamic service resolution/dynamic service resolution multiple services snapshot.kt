@@ -24,7 +24,7 @@ public class `dynamic service resolution multiple services snapshot` : TestSnaps
             ExpectedServiceCall(
                 service = "IssueService",
                 query = """
-                | query (${'$'}v0: ID!) {
+                | query (${'$'}v0: ID) {
                 |   issue: node(id: ${'$'}v0) {
                 |     id
                 |     ... on Issue {
@@ -54,7 +54,7 @@ public class `dynamic service resolution multiple services snapshot` : TestSnaps
             ExpectedServiceCall(
                 service = "RepoService",
                 query = """
-                | query (${'$'}v0: ID!) {
+                | query (${'$'}v0: ID) {
                 |   pr: node(id: ${'$'}v0) {
                 |     id
                 |     ... on PullRequest {
