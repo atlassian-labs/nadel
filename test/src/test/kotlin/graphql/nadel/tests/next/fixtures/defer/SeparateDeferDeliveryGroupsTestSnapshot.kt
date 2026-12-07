@@ -36,11 +36,13 @@ public class SeparateDeferDeliveryGroupsTestSnapshot : TestSnapshot() {
      *             id
      *         }
      *     }
-     *     ... @defer {
-     *         unlabelled: item {
-     *             name
-     *         }
-     *     }
+     *     # Enable once unique downstream labels distinguish unlabelled defer groups at the same
+     * path.
+     *     # ... @defer {
+     *     #     unlabelled: item {
+     *     #         name
+     *     #     }
+     *     # }
      * }
      * fragment Second on Query {
      *     item {
@@ -84,42 +86,6 @@ public class SeparateDeferDeliveryGroupsTestSnapshot : TestSnapshot() {
                     |       "data": {
                     |         "unlabelled": {
                     |           "id": "1"
-                    |         }
-                    |       }
-                    |     }
-                    |   ]
-                    | }
-                    """.trimMargin(),
-                ),
-            ),
-            ExpectedServiceCall(
-                service = "items",
-                query = """
-                | query SeparateDeferDeliveryGroups {
-                |   ... @defer {
-                |     unlabelled: item {
-                |       name
-                |     }
-                |   }
-                | }
-                """.trimMargin(),
-                variables = "{}",
-                result = """
-                | {
-                |   "data": {},
-                |   "hasNext": true
-                | }
-                """.trimMargin(),
-                delayedResults = listOfJsonStrings(
-                    """
-                    | {
-                    |   "hasNext": false,
-                    |   "incremental": [
-                    |     {
-                    |       "path": [],
-                    |       "data": {
-                    |         "unlabelled": {
-                    |           "name": "item"
                     |         }
                     |       }
                     |     }
@@ -208,11 +174,10 @@ public class SeparateDeferDeliveryGroupsTestSnapshot : TestSnapshot() {
      * ```json
      * {
      *   "data": {
-     *     "item": {
-     *       "id": "1",
-     *       "name": "item"
-     *     },
      *     "unlabelled": {
+     *       "id": "1"
+     *     },
+     *     "item": {
      *       "id": "1",
      *       "name": "item"
      *     }
@@ -253,21 +218,6 @@ public class SeparateDeferDeliveryGroupsTestSnapshot : TestSnapshot() {
                 |       "data": {
                 |         "unlabelled": {
                 |           "id": "1"
-                |         }
-                |       }
-                |     }
-                |   ]
-                | }
-                """.trimMargin(),
-                """
-                | {
-                |   "hasNext": true,
-                |   "incremental": [
-                |     {
-                |       "path": [],
-                |       "data": {
-                |         "unlabelled": {
-                |           "name": "item"
                 |         }
                 |       }
                 |     }

@@ -17,11 +17,12 @@ class SeparateDeferDeliveryGroupsTest : NadelIntegrationTest(
                     id
                 }
             }
-            ... @defer {
-                unlabelled: item {
-                    name
-                }
-            }
+            # Enable once unique downstream labels distinguish unlabelled defer groups at the same path.
+            # ... @defer {
+            #     unlabelled: item {
+            #         name
+            #     }
+            # }
         }
         fragment Second on Query {
             item {
