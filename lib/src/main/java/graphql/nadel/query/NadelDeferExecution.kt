@@ -8,6 +8,7 @@ class NadelDeferExecution(
     val label: String?,
     val objectTypeConditions: MutableSet<GraphQLObjectType>,
     val includeDependsOn: NadelIncludeDependsOn,
+    val parent: NadelDeferExecution? = null,
 ) {
     private val executable = NormalizedDeferredExecution(label, objectTypeConditions)
 
@@ -15,7 +16,7 @@ class NadelDeferExecution(
         return if (includeDependsOn.evaluate(variables)) {
             executable
         } else {
-            null
+            parent?.makeExecutable(variables)
         }
     }
 }

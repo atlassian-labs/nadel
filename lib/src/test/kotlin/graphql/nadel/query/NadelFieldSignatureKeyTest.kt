@@ -32,8 +32,8 @@ class NadelFieldSignatureKeyTest {
         val aliasedField = Field.newField("config").alias("config").build()
 
         // When
-        val first = NadelFieldSignatureKey.from(schema, schema.queryType, field, emptyMap(), isDeferred = false)
-        val second = NadelFieldSignatureKey.from(schema, schema.queryType, aliasedField, emptyMap(), isDeferred = false)
+        val first = NadelFieldSignatureKey.from(schema, schema.queryType, field, emptyMap(), deferExecution = null)
+        val second = NadelFieldSignatureKey.from(schema, schema.queryType, aliasedField, emptyMap(), deferExecution = null)
 
         // Then
         assertEquals(first, second)
@@ -48,8 +48,8 @@ class NadelFieldSignatureKeyTest {
         val secondField = Field.newField("config").alias("second").build()
 
         // When
-        val first = NadelFieldSignatureKey.from(schema, schema.queryType, firstField, emptyMap(), isDeferred = false)
-        val second = NadelFieldSignatureKey.from(schema, schema.queryType, secondField, emptyMap(), isDeferred = false)
+        val first = NadelFieldSignatureKey.from(schema, schema.queryType, firstField, emptyMap(), deferExecution = null)
+        val second = NadelFieldSignatureKey.from(schema, schema.queryType, secondField, emptyMap(), deferExecution = null)
 
         // Then
         assertNotEquals(first, second)
@@ -68,8 +68,8 @@ class NadelFieldSignatureKeyTest {
         val secondField = Field.newField("config").arguments(arguments.reversed()).build()
 
         // When
-        val first = NadelFieldSignatureKey.from(schema, schema.queryType, firstField, emptyMap(), isDeferred = false)
-        val second = NadelFieldSignatureKey.from(schema, schema.queryType, secondField, emptyMap(), isDeferred = false)
+        val first = NadelFieldSignatureKey.from(schema, schema.queryType, firstField, emptyMap(), deferExecution = null)
+        val second = NadelFieldSignatureKey.from(schema, schema.queryType, secondField, emptyMap(), deferExecution = null)
 
         // Then
         assertEquals(first, second)
@@ -81,10 +81,15 @@ class NadelFieldSignatureKeyTest {
     fun `deferred and eager fields have different signatures`() {
         // Given
         val field = Field.newField("config").build()
+        val deferExecution = NadelDeferExecution(
+            label = "deferred",
+            objectTypeConditions = mutableSetOf(schema.queryType),
+            includeDependsOn = NadelIncludeDependsOn.True,
+        )
 
         // When
-        val eager = NadelFieldSignatureKey.from(schema, schema.queryType, field, emptyMap(), isDeferred = false)
-        val deferred = NadelFieldSignatureKey.from(schema, schema.queryType, field, emptyMap(), isDeferred = true)
+        val eager = NadelFieldSignatureKey.from(schema, schema.queryType, field, emptyMap(), deferExecution = null)
+        val deferred = NadelFieldSignatureKey.from(schema, schema.queryType, field, emptyMap(), deferExecution = deferExecution)
 
         // Then
         assertNotEquals(eager, deferred)
@@ -97,7 +102,7 @@ class NadelFieldSignatureKeyTest {
         val objectType = schema.getObjectType("Config")
 
         // When
-        val signature = NadelFieldSignatureKey.from(schema, objectType, field, emptyMap(), isDeferred = false)
+        val signature = NadelFieldSignatureKey.from(schema, objectType, field, emptyMap(), deferExecution = null)
 
         // Then
         assertEquals(
@@ -106,7 +111,7 @@ class NadelFieldSignatureKeyTest {
                 alias = null,
                 fieldName = "__typename",
                 arguments = emptyMap(),
-                isDeferred = false,
+                deferExecution = null,
             ),
             signature,
         )

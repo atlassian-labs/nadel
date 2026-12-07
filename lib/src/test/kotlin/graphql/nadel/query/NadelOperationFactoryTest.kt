@@ -107,6 +107,213 @@ class NadelOperationFactoryTest {
         }
     }
 
+    @TestFactory
+    fun `ordinary fragments preserve the enclosing defer execution`(): List<DynamicTest> {
+        data class TestCase(
+            val name: String,
+            val query: String,
+            val expectedLabel: String,
+        )
+
+        fun execute(testCase: TestCase) {
+            // Given
+            val operation = assertNotNull(parseOperation(schema, testCase.query))
+
+            // When
+            val field = operation.topLevelFields.single()
+            val executable = operation.makeLegacyExecutable(emptyMap(), GraphQLContext.getDefault(), Locale.ROOT)
+                .topLevelFields.single()
+
+            // Then
+            assertEquals(listOf(testCase.expectedLabel), field.deferredExecutions.map { it.label })
+            assertEquals<List<String?>>(listOf(testCase.expectedLabel), executable.deferredExecutions.map { it.label })
+            assertEquals(emptyList(), executable.children.flatMap { it.deferredExecutions })
+        }
+
+        return listOf(
+            TestCase(
+                name = "named fragment inside named defer",
+                query = """
+                    {
+                        ...Outer @defer(label: "outer")
+                    }
+                    fragment Outer on Query {
+                        ...Inner
+                    }
+                    fragment Inner on Query {
+                        items { id }
+                    }
+                """.trimIndent(),
+                expectedLabel = "outer",
+            ),
+            TestCase(
+                name = "inline fragment inside named defer",
+                query = """
+                    {
+                        ...Outer @defer(label: "outer")
+                    }
+                    fragment Outer on Query {
+                        ... on Query {
+                            items { id }
+                        }
+                    }
+                """.trimIndent(),
+                expectedLabel = "outer",
+            ),
+            TestCase(
+                name = "named fragment inside inline defer",
+                query = """
+                    {
+                        ... @defer(label: "outer") {
+                            ...Inner
+                        }
+                    }
+                    fragment Inner on Query {
+                        items { id }
+                    }
+                """.trimIndent(),
+                expectedLabel = "outer",
+            ),
+            TestCase(
+                name = "inline fragment inside inline defer",
+                query = """
+                    {
+                        ... @defer(label: "outer") {
+                            ... on Query {
+                                items { id }
+                            }
+                        }
+                    }
+                """.trimIndent(),
+                expectedLabel = "outer",
+            ),
+            TestCase(
+                name = "inner named defer takes precedence",
+                query = """
+                    {
+                        ... @defer(label: "outer") {
+                            ...Inner @defer(label: "inner")
+                        }
+                    }
+                    fragment Inner on Query {
+                        items { id }
+                    }
+                """.trimIndent(),
+                expectedLabel = "inner",
+            ),
+            TestCase(
+                name = "inner inline defer takes precedence",
+                query = """
+                    {
+                        ... @defer(label: "outer") {
+                            ... @defer(label: "inner") {
+                                items { id }
+                            }
+                        }
+                    }
+                """.trimIndent(),
+                expectedLabel = "inner",
+            ),
+        ).map { testCase ->
+            DynamicTest.dynamicTest(testCase.name) {
+                execute(testCase)
+            }
+        }
+    }
+
+    @TestFactory
+    fun `defer execution identity scopes merged children`(): List<DynamicTest> {
+        data class TestCase(
+            val name: String,
+            val query: String,
+            val expected: List<Pair<String?, List<String>>>,
+        )
+
+        fun execute(testCase: TestCase) {
+            // Given
+            val operation = assertNotNull(parseOperation(schema, testCase.query))
+
+            // When
+            val templateGroups = operation.topLevelFields.map { field ->
+                field.deferredExecutions.single().label to field.children.values.flatten().map { it.fieldName }
+            }
+            val executableGroups = operation.makeLegacyExecutable(emptyMap(), GraphQLContext.getDefault(), Locale.ROOT)
+                .topLevelFields.map { field ->
+                    field.deferredExecutions.single().label to field.children.map { it.fieldName }
+                }
+
+            // Then
+            assertEquals(testCase.expected, templateGroups)
+            assertEquals(testCase.expected, executableGroups)
+        }
+
+        return listOf(
+            TestCase(
+                name = "separate labelled inline executions",
+                query = """
+                    {
+                        ... @defer(label: "first") {
+                            items { id }
+                        }
+                        ... @defer(label: "second") {
+                            items { name }
+                        }
+                    }
+                """.trimIndent(),
+                expected = listOf("first" to listOf("id"), "second" to listOf("name")),
+            ),
+            TestCase(
+                name = "separate labelled named executions",
+                query = """
+                    {
+                        ...First @defer(label: "first")
+                        ...Second @defer(label: "second")
+                    }
+                    fragment First on Query {
+                        items { id }
+                    }
+                    fragment Second on Query {
+                        items { name }
+                    }
+                """.trimIndent(),
+                expected = listOf("first" to listOf("id"), "second" to listOf("name")),
+            ),
+            TestCase(
+                name = "unlabelled executions remain distinct",
+                query = """
+                    {
+                        ... @defer {
+                            items { id }
+                        }
+                        ... @defer {
+                            items { name }
+                        }
+                    }
+                """.trimIndent(),
+                expected = listOf(null to listOf("id"), null to listOf("name")),
+            ),
+            TestCase(
+                name = "reused execution still merges its fields",
+                query = """
+                    {
+                        ...Shared
+                        ...Shared
+                    }
+                    fragment Shared on Query {
+                        ... @defer(label: "shared") {
+                            items { id }
+                        }
+                    }
+                """.trimIndent(),
+                expected = listOf("shared" to listOf("id")),
+            ),
+        ).map { testCase ->
+            DynamicTest.dynamicTest(testCase.name) {
+                execute(testCase)
+            }
+        }
+    }
+
     @Test
     fun `parses a simple query with one field`() {
         // Given

@@ -17,7 +17,7 @@ internal data class NadelFieldSignatureKey(
     val alias: String?,
     val fieldName: String,
     val arguments: Map<String, NadelArgument>,
-    val isDeferred: Boolean,
+    val deferExecution: NadelDeferExecution?,
 ) {
     private val hash = calculateHashCode()
 
@@ -30,7 +30,7 @@ internal data class NadelFieldSignatureKey(
         result = 31 * result + alias.hashCode()
         result = 31 * result + fieldName.hashCode()
         result = 31 * result + arguments.hashCode()
-        result = 31 * result + isDeferred.hashCode()
+        result = 31 * result + deferExecution.hashCode()
         return result
     }
 
@@ -40,7 +40,7 @@ internal data class NadelFieldSignatureKey(
             objectTypeCondition: GraphQLObjectType,
             field: Field,
             variableDefinitions: Map<String, VariableDefinition>,
-            isDeferred: Boolean,
+            deferExecution: NadelDeferExecution?,
         ): NadelFieldSignatureKey {
             val fieldName = field.name
             val fieldDef = schema.getField(objectTypeCondition, fieldName)!!
@@ -54,7 +54,7 @@ internal data class NadelFieldSignatureKey(
                 alias = field.alias.takeUnless { it == fieldName },
                 fieldName = fieldName,
                 arguments = arguments,
-                isDeferred = isDeferred,
+                deferExecution = deferExecution,
             )
         }
     }
