@@ -260,8 +260,8 @@ class NadelResultMergerTest {
     fun `merges nested objects while preserving leaf replacement`(): List<DynamicTest> {
         data class TestCase(
             val name: String,
-            val existing: JsonMap,
-            val incoming: JsonMap,
+            val existingData: JsonMap,
+            val newData: JsonMap,
             val expected: JsonMap,
         )
 
@@ -314,7 +314,7 @@ class NadelResultMergerTest {
                 deferSupport = true,
                 cache = null,
             ).create().makeLegacyExecutable(emptyMap(), GraphQLContext.getDefault(), Locale.ROOT)
-            val results = listOf(testCase.existing, testCase.incoming).map { issue ->
+            val results = listOf(testCase.existingData, testCase.newData).map { issue ->
                 NadelServiceExecutionResultImpl(
                     data = mutableMapOf("namespace" to mutableMapOf("issue" to issue)),
                 )
@@ -335,38 +335,38 @@ class NadelResultMergerTest {
         return listOf(
             TestCase(
                 name = "disjoint issue properties are retained",
-                existing = mutableMapOf("id" to "issue-1"),
-                incoming = mapOf("name" to "Issue"),
+                existingData = mutableMapOf("id" to "issue-1"),
+                newData = mapOf("name" to "Issue"),
                 expected = mapOf("id" to "issue-1", "name" to "Issue"),
             ),
             TestCase(
                 name = "overlapping nested objects are recursively merged",
-                existing = mutableMapOf("details" to mutableMapOf("key" to "PROJ")),
-                incoming = mapOf("details" to mapOf("name" to "Project")),
+                existingData = mutableMapOf("details" to mutableMapOf("key" to "PROJ")),
+                newData = mapOf("details" to mapOf("name" to "Project")),
                 expected = mapOf("details" to mapOf("key" to "PROJ", "name" to "Project")),
             ),
             TestCase(
                 name = "lists on disjoint properties are retained",
-                existing = mutableMapOf("tags" to listOf("first")),
-                incoming = mapOf("name" to "Issue"),
+                existingData = mutableMapOf("tags" to listOf("first")),
+                newData = mapOf("name" to "Issue"),
                 expected = mapOf("tags" to listOf("first"), "name" to "Issue"),
             ),
             TestCase(
                 name = "incoming null still replaces an existing nested object",
-                existing = mutableMapOf("details" to mutableMapOf("key" to "PROJ")),
-                incoming = mapOf("details" to null),
+                existingData = mutableMapOf("details" to mutableMapOf("key" to "PROJ")),
+                newData = mapOf("details" to null),
                 expected = mapOf("details" to null),
             ),
             TestCase(
                 name = "incoming scalar still replaces an existing scalar",
-                existing = mutableMapOf("name" to "First"),
-                incoming = mapOf("name" to "Second"),
+                existingData = mutableMapOf("name" to "First"),
+                newData = mapOf("name" to "Second"),
                 expected = mapOf("name" to "Second"),
             ),
             TestCase(
                 name = "incoming list still replaces an existing list",
-                existing = mutableMapOf("tags" to listOf("first", "second")),
-                incoming = mapOf("tags" to listOf("third")),
+                existingData = mutableMapOf("tags" to listOf("first", "second")),
+                newData = mapOf("tags" to listOf("third")),
                 expected = mapOf("tags" to listOf("third")),
             ),
         ).map { testCase ->
