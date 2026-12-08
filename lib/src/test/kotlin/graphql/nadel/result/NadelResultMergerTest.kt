@@ -10,6 +10,7 @@ import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 import java.util.Locale
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 
 class NadelResultMergerTest {
     private val schema = SchemaGenerator.createdMockedSchema(
@@ -247,6 +248,126 @@ class NadelResultMergerTest {
                 query = "{ namespace { required } }",
                 data = mapOf("namespace" to mutableMapOf<String, Any?>()),
                 expectedData = mapOf("namespace" to null),
+            ),
+        ).map { testCase ->
+            DynamicTest.dynamicTest(testCase.name) {
+                execute(testCase)
+            }
+        }
+    }
+
+    @TestFactory
+    fun `merges nested objects while preserving leaf replacement`(): List<DynamicTest> {
+        data class TestCase(
+            val name: String,
+            val existingData: JsonMap,
+            val newData: JsonMap,
+            val expected: JsonMap,
+        )
+
+        fun execute(testCase: TestCase) {
+            // Given
+            val schema = SchemaGenerator.createdMockedSchema(
+                """
+                    directive @namespaced on FIELD_DEFINITION
+
+                    type Query {
+                        namespace: Namespace @namespaced
+                    }
+                    type Namespace {
+                        issue: Issue
+                    }
+                    type Issue {
+                        id: ID
+                        name: String
+                        details: Details
+                        tags: [String]
+                    }
+                    type Details {
+                        key: String
+                        name: String
+                    }
+                """.trimIndent(),
+            )
+            val operation = NadelOperationFactory(
+                schema = schema,
+                document = Parser.parse(
+                    """
+                        {
+                            namespace {
+                                issue {
+                                    id
+                                    name
+                                    details {
+                                        key
+                                        name
+                                    }
+                                    tags
+                                }
+                            }
+                        }
+                    """.trimIndent(),
+                ),
+                operationName = null,
+                maxFieldCount = Int.MAX_VALUE,
+                maxDepthCount = Int.MAX_VALUE,
+                deferSupport = true,
+                cache = null,
+            ).create().makeLegacyExecutable(emptyMap(), GraphQLContext.getDefault(), Locale.ROOT)
+            val results = listOf(testCase.existingData, testCase.newData).map { issue ->
+                NadelServiceExecutionResultImpl(
+                    data = mutableMapOf("namespace" to mutableMapOf("issue" to issue)),
+                )
+            }
+
+            // When
+            val result = NadelResultMerger.mergeResults(operation.topLevelFields, schema, results)
+
+            // Then
+            assertEquals(emptyList(), result.errors)
+            assertSame(results.first().data["namespace"], result.getData<JsonMap>()["namespace"])
+            assertEquals(
+                mapOf("namespace" to mapOf("issue" to testCase.expected)),
+                result.getData(),
+            )
+        }
+
+        return listOf(
+            TestCase(
+                name = "disjoint issue properties are retained",
+                existingData = mutableMapOf("id" to "issue-1"),
+                newData = mapOf("name" to "Issue"),
+                expected = mapOf("id" to "issue-1", "name" to "Issue"),
+            ),
+            TestCase(
+                name = "overlapping nested objects are recursively merged",
+                existingData = mutableMapOf("details" to mutableMapOf("key" to "PROJ")),
+                newData = mapOf("details" to mapOf("name" to "Project")),
+                expected = mapOf("details" to mapOf("key" to "PROJ", "name" to "Project")),
+            ),
+            TestCase(
+                name = "lists on disjoint properties are retained",
+                existingData = mutableMapOf("tags" to listOf("first")),
+                newData = mapOf("name" to "Issue"),
+                expected = mapOf("tags" to listOf("first"), "name" to "Issue"),
+            ),
+            TestCase(
+                name = "incoming null still replaces an existing nested object",
+                existingData = mutableMapOf("details" to mutableMapOf("key" to "PROJ")),
+                newData = mapOf("details" to null),
+                expected = mapOf("details" to null),
+            ),
+            TestCase(
+                name = "incoming scalar still replaces an existing scalar",
+                existingData = mutableMapOf("name" to "First"),
+                newData = mapOf("name" to "Second"),
+                expected = mapOf("name" to "Second"),
+            ),
+            TestCase(
+                name = "incoming list still replaces an existing list",
+                existingData = mutableMapOf("tags" to listOf("first", "second")),
+                newData = mapOf("tags" to listOf("third")),
+                expected = mapOf("tags" to listOf("third")),
             ),
         ).map { testCase ->
             DynamicTest.dynamicTest(testCase.name) {

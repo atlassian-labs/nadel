@@ -154,12 +154,27 @@ internal object NadelResultMerger {
                 if (existingValue == null) {
                     data[topLevelFieldName] = newTopLevelFieldValue
                 } else if (existingValue is AnyMap && newTopLevelFieldValue is AnyMap) {
-                    existingValue.asMutableJsonMap().putAll(
-                        newTopLevelFieldValue.asJsonMap(),
+                    mergeObjectData(
+                        existingData = existingValue.asMutableJsonMap(),
+                        newData = newTopLevelFieldValue.asJsonMap(),
                     )
                 }
             } else {
                 data[topLevelFieldName] = newTopLevelFieldValue
+            }
+        }
+    }
+
+    private fun mergeObjectData(existingData: MutableJsonMap, newData: JsonMap) {
+        for ((fieldName, newValue) in newData) {
+            val existingValue = existingData[fieldName]
+            if (existingValue is AnyMap && newValue is AnyMap) {
+                mergeObjectData(
+                    existingData = existingValue.asMutableJsonMap(),
+                    newData = newValue.asJsonMap(),
+                )
+            } else {
+                existingData[fieldName] = newValue
             }
         }
     }
