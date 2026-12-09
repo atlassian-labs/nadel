@@ -80,6 +80,7 @@ public class DisabledDeferOverlappingNamespaceTestSnapshot : TestSnapshot() {
                 |       id
                 |       project {
                 |         key
+                |         name
                 |       }
                 |     }
                 |   }
@@ -102,38 +103,7 @@ public class DisabledDeferOverlappingNamespaceTestSnapshot : TestSnapshot() {
                 |           }
                 |         ],
                 |         "project": {
-                |           "key": "PROJ"
-                |         }
-                |       }
-                |     }
-                |   }
-                | }
-                """.trimMargin(),
-                delayedResults = listOfJsonStrings(
-                ),
-            ),
-            ExpectedServiceCall(
-                service = "jira",
-                query = """
-                | query DisabledDeferOverlappingNamespace {
-                |   jira {
-                |     issueByKey {
-                |       id
-                |       project {
-                |         name
-                |       }
-                |     }
-                |   }
-                | }
-                """.trimMargin(),
-                variables = "{}",
-                result = """
-                | {
-                |   "data": {
-                |     "jira": {
-                |       "issueByKey": {
-                |         "id": "issue-1",
-                |         "project": {
+                |           "key": "PROJ",
                 |           "name": "Project"
                 |         }
                 |       }

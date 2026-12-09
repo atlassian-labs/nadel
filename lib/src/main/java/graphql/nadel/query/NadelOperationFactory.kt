@@ -168,6 +168,9 @@ class NadelOperationFactory(
                 )
             }
             .flatMap { selectedField ->
+                getFieldsWithDeferFallbacks(selectedField)
+            }
+            .flatMap { selectedField ->
                 getObjectTypeConditions(selectedField.typeConditions)
                     .asSequence()
                     .map { objectTypeCondition ->
@@ -215,6 +218,34 @@ class NadelOperationFactory(
                         }
                 }
             }
+    }
+
+    private fun getFieldsWithDeferFallbacks(
+        selectedField: SelectedField,
+    ): Sequence<SelectedField> {
+        val execution = selectedField.deferExecution
+            ?: return sequenceOf(selectedField)
+
+        val deferredInclude = selectedField.includeDependsOn.and(execution.includeDependsOn)
+        val deferredFields = if (deferredInclude != NadelIncludeDependsOn.False) {
+            sequenceOf(selectedField.copy(includeDependsOn = deferredInclude))
+        } else {
+            emptySequence()
+        }
+
+        val fallbackInclude = selectedField.includeDependsOn.and(execution.includeDependsOn.not())
+        val fallbackFields = if (fallbackInclude != NadelIncludeDependsOn.False) {
+            getFieldsWithDeferFallbacks(
+                selectedField.copy(
+                    includeDependsOn = fallbackInclude,
+                    deferExecution = execution.parent,
+                ),
+            )
+        } else {
+            emptySequence()
+        }
+
+        return deferredFields + fallbackFields
     }
 
     private fun makeMergedField(
