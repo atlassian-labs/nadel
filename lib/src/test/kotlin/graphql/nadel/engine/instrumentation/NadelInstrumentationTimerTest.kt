@@ -14,6 +14,66 @@ import java.time.Duration
 
 class NadelInstrumentationTimerTest : DescribeSpec({
     describe("time") {
+        it("does not record time by default when the timer is disabled") {
+            // Given
+            var tickerCalls = 0
+            val instrumentationParams = mutableListOf<NadelInstrumentationTimingParameters>()
+            val timer = NadelInstrumentationTimer(
+                isEnabled = false,
+                ticker = {
+                    tickerCalls++
+                    Duration.ZERO
+                },
+                instrumentation = object : NadelInstrumentation {
+                    override fun onStepTimed(parameters: NadelInstrumentationTimingParameters) {
+                        instrumentationParams.add(parameters)
+                    }
+                },
+                userContext = null,
+                instrumentationState = null,
+            )
+
+            // When
+            val result = timer.time(RootStep.ExecutionPlanning) {
+                "result"
+            }
+
+            // Then
+            assert(result == "result")
+            assert(tickerCalls == 0)
+            assert(instrumentationParams == emptyList<NadelInstrumentationTimingParameters>())
+        }
+
+        it("records time when locally enabled and the timer is disabled") {
+            // Given
+            var time = 10L
+            val instrumentationParams = mutableListOf<NadelInstrumentationTimingParameters>()
+            val timer = NadelInstrumentationTimer(
+                isEnabled = false,
+                ticker = { Duration.ofMillis(time) },
+                instrumentation = object : NadelInstrumentation {
+                    override fun onStepTimed(parameters: NadelInstrumentationTimingParameters) {
+                        instrumentationParams.add(parameters)
+                    }
+                },
+                userContext = null,
+                instrumentationState = null,
+            )
+
+            // When
+            val result = timer.time(RootStep.ExecutionPlanning, isEnabled = true) {
+                time += 100L
+                "result"
+            }
+
+            // Then
+            assert(result == "result")
+            val params = instrumentationParams.single()
+            assert(params.step == RootStep.ExecutionPlanning)
+            assert(params.internalLatency == Duration.ofMillis(100))
+            assert(params.exception == null)
+        }
+
         it("records the time on success") {
             // given
             var time = 10L

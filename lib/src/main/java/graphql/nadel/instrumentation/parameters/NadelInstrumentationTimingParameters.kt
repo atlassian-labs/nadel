@@ -88,6 +88,7 @@ data class NadelInstrumentationTimingParameters(
 
         companion object {
             val DocumentCompilation = RootStep.ServiceExecution.child("DocumentCompilation")
+            val OperationCompilation = RootStep.ServiceExecution.child("OperationCompilation")
         }
     }
 }

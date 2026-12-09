@@ -18,9 +18,10 @@ internal class NadelInstrumentationTimer(
 ) {
     inline fun <T> time(
         step: Step,
+        isEnabled: Boolean = false,
         function: () -> T,
     ): T {
-        if (!isEnabled) {
+        if (!this.isEnabled && !isEnabled) {
             return function()
         }
 
