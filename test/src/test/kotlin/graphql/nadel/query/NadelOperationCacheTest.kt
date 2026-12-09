@@ -11,6 +11,8 @@ import graphql.nadel.engine.util.JsonMap
 import graphql.nadel.instrumentation.NadelInstrumentation
 import graphql.nadel.instrumentation.parameters.NadelInstrumentationIsTimingEnabledParameters
 import graphql.nadel.instrumentation.parameters.NadelInstrumentationTimingParameters
+import graphql.nadel.instrumentation.parameters.NadelInstrumentationTimingParameters.ChildStep.Companion.DocumentCompilation
+import graphql.nadel.instrumentation.parameters.NadelInstrumentationTimingParameters.ChildStep.Companion.OperationCompilation
 import graphql.nadel.instrumentation.parameters.NadelInstrumentationTimingParameters.RootStep
 import graphql.nadel.instrumentation.parameters.NadelInstrumentationTimingParameters.Step
 import graphql.nadel.tests.next.GraphQLServiceExecution
@@ -234,6 +236,47 @@ class NadelOperationCacheTest {
         assertEquals(listOf(0, 1), caches.map { it.misses.get() })
     }
 
+    @Test
+    fun `new factory timings are emitted when instrumentation timing is disabled`() = runTest {
+        // Given
+        isTimingEnabled = false
+
+        // When
+        val first = nadel.execute(input()).await()
+        val second = nadel.execute(input()).await()
+
+        // Then
+        assertEquals(emptyList(), first.errors)
+        assertEquals(emptyList(), second.errors)
+        assertEquals(
+            listOf(
+                RootStep.OperationParsing,
+                RootStep.OperationBuilding,
+                OperationCompilation,
+                RootStep.OperationBuilding,
+                OperationCompilation,
+            ),
+            timedSteps.toList(),
+        )
+        assertEquals("ServiceExecution.OperationCompilation", OperationCompilation.getFullName())
+    }
+
+    @Test
+    fun `legacy factory timings are emitted when instrumentation timing is disabled`() = runTest {
+        // Given
+        isTimingEnabled = false
+
+        // When
+        val result = nadel.execute(input(newQueryFactory = false)).await()
+
+        // Then
+        assertEquals(emptyList(), result.errors)
+        assertEquals(
+            listOf(RootStep.ExecutableOperationParsing, DocumentCompilation),
+            timedSteps.toList(),
+        )
+    }
+
     private val serviceExecutions = ConcurrentLinkedQueue<ServiceExecutionParameters>()
     private val cacheCreations = ConcurrentLinkedQueue<String>()
     private val cacheFactory = object : NadelOperationFactoryCache.Factory {
@@ -254,6 +297,7 @@ class NadelOperationCacheTest {
     }
     private val caches = mutableListOf<TestOperationCache>()
     private val timedSteps = ConcurrentLinkedQueue<Step>()
+    private var isTimingEnabled = true
     private val nadel = makeNadel()
 
     @AfterEach
@@ -298,7 +342,7 @@ class NadelOperationCacheTest {
             .instrumentation(
                 object : NadelInstrumentation {
                     override fun isTimingEnabled(params: NadelInstrumentationIsTimingEnabledParameters): Boolean {
-                        return true
+                        return isTimingEnabled
                     }
 
                     override fun onStepTimed(parameters: NadelInstrumentationTimingParameters) {

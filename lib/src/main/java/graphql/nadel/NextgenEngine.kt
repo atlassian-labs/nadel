@@ -46,6 +46,7 @@ import graphql.nadel.instrumentation.parameters.ErrorType.ServiceExecutionError
 import graphql.nadel.instrumentation.parameters.NadelInstrumentationIsTimingEnabledParameters
 import graphql.nadel.instrumentation.parameters.NadelInstrumentationOnErrorParameters
 import graphql.nadel.instrumentation.parameters.NadelInstrumentationTimingParameters.ChildStep.Companion.DocumentCompilation
+import graphql.nadel.instrumentation.parameters.NadelInstrumentationTimingParameters.ChildStep.Companion.OperationCompilation
 import graphql.nadel.instrumentation.parameters.NadelInstrumentationTimingParameters.RootStep
 import graphql.nadel.instrumentation.parameters.child
 import graphql.nadel.query.NadelOperation
@@ -179,7 +180,7 @@ internal class NextgenEngine(
                 val operationCache = if (executeOnEngineSchema) engineSchemaOperationCache else querySchemaOperationCache
 
                 fun parseOperation(): NadelOperation {
-                    return timer.time(step = RootStep.OperationParsing) {
+                    return timer.time(step = RootStep.OperationParsing, isEnabled = true) {
                         NadelOperationFactory(
                             schema = schema,
                             document = queryDocument,
@@ -205,7 +206,7 @@ internal class NextgenEngine(
                         onCacheMiss = { parseOperation() },
                     )
                 }
-                timer.time(step = RootStep.OperationBuilding) {
+                timer.time(step = RootStep.OperationBuilding, isEnabled = true) {
                     normalizedOperation.makeLegacyExecutable(
                         variables = executionInput.variables,
                         graphQLContext = executionInput.graphQLContext,
@@ -216,7 +217,7 @@ internal class NextgenEngine(
                 val operationParseOptions = baseParseOptions
                     .deferSupport(executionHints.deferSupport())
 
-                timer.time(step = RootStep.ExecutableOperationParsing) {
+                timer.time(step = RootStep.ExecutableOperationParsing, isEnabled = true) {
                     createExecutableNormalizedOperationWithRawVariables(
                         schema,
                         queryDocument,
@@ -435,8 +436,8 @@ internal class NextgenEngine(
         val executionInput = executionContext.executionInput
 
 
-        val compileResult = timer.time(step = DocumentCompilation) {
-            if (executionContext.hints.newQueryFactory()) {
+        val compileResult = if (executionContext.hints.newQueryFactory()) {
+            timer.time(step = OperationCompilation, isEnabled = true) {
                 val (document, variables) = compileToDocumentWithNewFactory(
                     schema = service.underlyingSchema,
                     operationName = getOperationName(service, executionContext),
@@ -445,7 +446,9 @@ internal class NextgenEngine(
                     forcePrintBareFields = forcePrintBareFields,
                 )
                 CompilerResult(document, variables)
-            } else {
+            }
+        } else {
+            timer.time(step = DocumentCompilation, isEnabled = true) {
                 compileToDocument(
                     schema = service.underlyingSchema,
                     operationKind = topLevelFields.first().getOperationKind(engineSchema),
