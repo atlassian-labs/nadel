@@ -8,8 +8,120 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
+import kotlin.test.assertSame
 
 class NadelIncludeDependsOnTest {
+    @TestFactory
+    fun `not inverts evaluation and preserves defaults`(): List<DynamicTest> {
+        data class TestCase(
+            val name: String,
+            val input: NadelIncludeDependsOn,
+            val expected: List<Boolean>,
+        )
+
+        fun execute(testCase: TestCase) {
+            // Given
+            val variables = listOf(
+                emptyMap(),
+                mapOf("include" to true, "skip" to false),
+                mapOf("include" to true, "skip" to true),
+                mapOf("include" to false, "skip" to false),
+                mapOf("include" to false, "skip" to true),
+            )
+
+            // When
+            val inverted = testCase.input.not()
+            val results = variables.map(inverted::evaluate)
+
+            // Then
+            assertEquals(testCase.expected, results)
+            assertSame(testCase.input, inverted.not())
+        }
+
+        val include = NadelIncludeDependsOn.VariableTrue(name = "include", default = NadelIncludeDependsOn.True)
+        val skip = NadelIncludeDependsOn.VariableFalse(name = "skip", default = NadelIncludeDependsOn.False)
+        return listOf(
+            TestCase(
+                name = "constant true",
+                input = NadelIncludeDependsOn.True,
+                expected = listOf(false, false, false, false, false),
+            ),
+            TestCase(
+                name = "constant false",
+                input = NadelIncludeDependsOn.False,
+                expected = listOf(true, true, true, true, true),
+            ),
+            TestCase(
+                name = "include with a true default",
+                input = include,
+                expected = listOf(false, false, false, true, true),
+            ),
+            TestCase(
+                name = "include with a false default",
+                input = include.copy(default = NadelIncludeDependsOn.False),
+                expected = listOf(true, false, false, true, true),
+            ),
+            TestCase(
+                name = "skip with a false default",
+                input = skip,
+                expected = listOf(false, false, true, false, true),
+            ),
+            TestCase(
+                name = "skip with a true default",
+                input = skip.copy(default = NadelIncludeDependsOn.True),
+                expected = listOf(true, false, true, false, true),
+            ),
+            TestCase(
+                name = "and",
+                input = NadelIncludeDependsOn.And(first = include, second = skip),
+                expected = listOf(false, false, true, true, true),
+            ),
+            TestCase(
+                name = "or",
+                input = NadelIncludeDependsOn.Or(first = include, second = skip),
+                expected = listOf(false, false, false, false, true),
+            ),
+        ).map { testCase ->
+            DynamicTest.dynamicTest(testCase.name) {
+                execute(testCase)
+            }
+        }
+    }
+
+    @Test
+    fun `not simplifies constants`() {
+        // Given
+        val alwaysIncluded = NadelIncludeDependsOn.True
+        val alwaysExcluded = NadelIncludeDependsOn.False
+
+        // When
+        val invertedTrue = alwaysIncluded.not()
+        val invertedFalse = alwaysExcluded.not()
+
+        // Then
+        assertSame(NadelIncludeDependsOn.False, invertedTrue)
+        assertSame(NadelIncludeDependsOn.True, invertedFalse)
+    }
+
+    @Test
+    fun `not preserves missing and null variable errors`() {
+        // Given
+        val withoutDefault = NadelIncludeDependsOn.VariableTrue(name = "condition", default = null).not()
+        val withDefault = NadelIncludeDependsOn.VariableTrue(name = "condition", default = NadelIncludeDependsOn.True).not()
+
+        // When
+        val missing = assertFailsWith<NadelMissingDirectiveVariableError> {
+            withoutDefault.evaluate(emptyMap())
+        }
+        val explicitNull = assertFailsWith<NadelNullDirectiveArgumentError> {
+            withDefault.evaluate(mapOf("condition" to null))
+        }
+
+        // Then
+        assertEquals("condition", missing.variableName)
+        assertEquals("condition", explicitNull.variableName)
+    }
+
     @Test
     fun `compound conditions retain structural equality and hashing`() {
         // Given

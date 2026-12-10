@@ -16,7 +16,7 @@ class NadelDeferExecution(
         return if (includeDependsOn.evaluate(variables)) {
             executable
         } else {
-            parent?.makeExecutable(variables)
+            null
         }
     }
 }

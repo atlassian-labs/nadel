@@ -20,10 +20,12 @@ import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
+import java.math.BigInteger
 import java.util.Locale
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class NadelOperationFactoryTest {
@@ -307,6 +309,386 @@ class NadelOperationFactoryTest {
                 """.trimIndent(),
                 expected = listOf("shared" to listOf("id")),
             ),
+        ).map { testCase ->
+            DynamicTest.dynamicTest(testCase.name) {
+                execute(testCase)
+            }
+        }
+    }
+
+    @TestFactory
+    fun `conditional defer fallbacks merge before materialization`(): List<DynamicTest> {
+        data class TestCase(
+            val name: String,
+            val condition: String,
+            val variableDefinitions: String,
+            val variables: List<Map<String, Boolean>>,
+            val expectedDeferred: List<Boolean>,
+        )
+
+        fun execute(testCase: TestCase) {
+            // Given
+            val schema = buildSchema(
+                """
+                    directive @defer(if: Boolean, label: String) on FRAGMENT_SPREAD | INLINE_FRAGMENT
+                    type Query {
+                        catalog: Catalog
+                    }
+                    type Catalog {
+                        items(filter: ItemFilter): ItemCollection
+                    }
+                    input ItemFilter {
+                        active: Boolean
+                    }
+                    type ItemCollection {
+                        page(size: Int): ItemPage
+                    }
+                    type ItemPage {
+                        totalCount: Int
+                    }
+                """.trimIndent(),
+            )
+            val query = """
+                query Probe${testCase.variableDefinitions} {
+                    aliasedCatalog: catalog {
+                        ...Items @defer(if: ${testCase.condition}, label: "items")
+                        selectedItems: items(filter: { active: true }) @skip(if: ${testCase.condition}) {
+                            page(size: 10) {
+                                totalCount
+                            }
+                        }
+                    }
+                }
+                fragment Items on Catalog {
+                    selectedItems: items(filter: { active: true }) {
+                        page(size: 10) {
+                            totalCount
+                        }
+                    }
+                }
+            """.trimIndent()
+            val operation = assertNotNull(parseOperation(schema = schema, query = query))
+            val templateDetails = printDetails(operation)
+
+            // When
+            val results = testCase.variables.map { variables ->
+                val executable = operation.makeLegacyExecutable(
+                    variables = variables,
+                    graphQLContext = GraphQLContext.getDefault(),
+                    locale = Locale.ROOT,
+                )
+                executable to compileToDocument(
+                    schema = schema,
+                    operationName = executable.operationName,
+                    fields = executable.topLevelFields,
+                    operationKind = executable.operation,
+                )
+            }
+
+            // Then
+            assertEquals(testCase.expectedDeferred.size, results.size)
+            results.forEachIndexed { index, (executable, compiled) ->
+                val (document, variables) = compiled
+                assertEquals(emptyList(), Validator().validateDocument(schema, document, Locale.ROOT))
+                assertEquals(mapOf("v0" to BigInteger.TEN, "v1" to mapOf("active" to true)), variables)
+                val catalog = executable.topLevelFields.single()
+                val items = catalog.children.single()
+                assertEquals("aliasedCatalog", catalog.resultKey)
+                assertEquals("selectedItems", items.resultKey)
+                assertEquals<List<String?>>(
+                    if (testCase.expectedDeferred[index]) listOf("items") else emptyList(),
+                    items.deferredExecutions.map { it.label },
+                )
+                assertEquals(listOf("page"), items.children.map { it.fieldName })
+                assertEquals(listOf("totalCount"), items.children.single().children.map { it.fieldName })
+            }
+            assertEquals(templateDetails, printDetails(operation))
+        }
+
+        return listOf(
+            TestCase(
+                name = "one cached operation materialized false true false",
+                condition = "\$deferItems",
+                variableDefinitions = "(\$deferItems: Boolean!)",
+                variables = listOf(
+                    mapOf("deferItems" to false),
+                    mapOf("deferItems" to true),
+                    mapOf("deferItems" to false),
+                ),
+                expectedDeferred = listOf(false, true, false),
+            ),
+            TestCase(
+                name = "constant false",
+                condition = "false",
+                variableDefinitions = "",
+                variables = listOf(emptyMap()),
+                expectedDeferred = listOf(false),
+            ),
+            TestCase(
+                name = "constant true",
+                condition = "true",
+                variableDefinitions = "",
+                variables = listOf(emptyMap()),
+                expectedDeferred = listOf(true),
+            ),
+            TestCase(
+                name = "default false",
+                condition = "\$deferItems",
+                variableDefinitions = "(\$deferItems: Boolean! = false)",
+                variables = listOf(emptyMap(), mapOf("deferItems" to true), emptyMap()),
+                expectedDeferred = listOf(false, true, false),
+            ),
+            TestCase(
+                name = "default true",
+                condition = "\$deferItems",
+                variableDefinitions = "(\$deferItems: Boolean! = true)",
+                variables = listOf(emptyMap(), mapOf("deferItems" to false), emptyMap()),
+                expectedDeferred = listOf(true, false, true),
+            ),
+        ).map { testCase ->
+            DynamicTest.dynamicTest(testCase.name) {
+                execute(testCase)
+            }
+        }
+    }
+
+    @TestFactory
+    fun `nested defer fallbacks use the nearest enabled delivery parent`(): List<DynamicTest> {
+        data class TestCase(
+            val outer: Boolean,
+            val middle: Boolean,
+            val inner: Boolean,
+        )
+
+        fun execute(testCase: TestCase) {
+            // Given
+            val (outer, middle, inner) = testCase
+            val schema = buildSchema(
+                """
+                    directive @defer(if: Boolean, label: String) on FRAGMENT_SPREAD | INLINE_FRAGMENT
+                    type Query {
+                        item: Item
+                    }
+                    type Item {
+                        id: ID
+                        name: String
+                        bio: String
+                        tag: String
+                    }
+                """.trimIndent(),
+            )
+            val operation = assertNotNull(
+                parseOperation(
+                    schema = schema,
+                    query = """
+                        query Nested(${'$'}outer: Boolean!, ${'$'}middle: Boolean!, ${'$'}inner: Boolean!) {
+                            item {
+                                id
+                                ... @defer(if: ${'$'}outer, label: "outer") {
+                                    name
+                                    ... @defer(if: ${'$'}middle, label: "middle") {
+                                        bio
+                                        ... @defer(if: ${'$'}inner, label: "inner") {
+                                            tag
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    """.trimIndent(),
+                ),
+            )
+            val templateChildren = operation.topLevelFields.single().children.values.flatten()
+            val executions = templateChildren.flatMap { it.deferredExecutions }.associateBy { it.label }
+
+            // When
+            val executable = operation.makeLegacyExecutable(
+                variables = mapOf("outer" to outer, "middle" to middle, "inner" to inner),
+                graphQLContext = GraphQLContext.getDefault(),
+                locale = Locale.ROOT,
+            )
+            val (document) = compileToDocument(
+                schema = schema,
+                operationName = executable.operationName,
+                fields = executable.topLevelFields,
+                operationKind = executable.operation,
+            )
+
+            // Then
+            val outerLabel = if (outer) "outer" else null
+            val middleLabel = if (middle) "middle" else outerLabel
+            val innerLabel = if (inner) "inner" else middleLabel
+            val children = executable.topLevelFields.single().children
+            assertEquals(4, children.size)
+            assertEquals(
+                mapOf("id" to null, "name" to outerLabel, "bio" to middleLabel, "tag" to innerLabel),
+                children.associate { it.resultKey to it.deferredExecutions.singleOrNull()?.label },
+            )
+            assertEquals(10, templateChildren.size)
+            assertSame(executions.getValue("outer"), executions.getValue("middle").parent)
+            assertSame(executions.getValue("middle"), executions.getValue("inner").parent)
+            assertEquals(emptyList(), Validator().validateDocument(schema, document, Locale.ROOT))
+        }
+
+        return listOf(false, true).flatMap { outer ->
+            listOf(false, true).flatMap { middle ->
+                listOf(false, true).map { inner ->
+                    TestCase(outer = outer, middle = middle, inner = inner)
+                }
+            }
+        }.map { testCase ->
+            DynamicTest.dynamicTest(testCase.toString()) {
+                execute(testCase)
+            }
+        }
+    }
+
+    @TestFactory
+    fun `defer contributions preserve inherited inclusion and separate child conditions`(): List<DynamicTest> {
+        data class TestCase(
+            val defer: Boolean,
+            val parent: Boolean,
+            val take: Boolean,
+            val skip: Boolean,
+        )
+
+        fun execute(testCase: TestCase) {
+            // Given
+            val (defer, parent, take, skip) = testCase
+            val schema = buildSchema(
+                """
+                    directive @defer(if: Boolean, label: String) on FRAGMENT_SPREAD | INLINE_FRAGMENT
+                    type Query {
+                        item: Item
+                        other: String
+                    }
+                    type Item {
+                        id: ID
+                        name: String
+                    }
+                """.trimIndent(),
+            )
+            val operation = assertNotNull(
+                parseOperation(
+                    schema = schema,
+                    query = """
+                        query Included(${'$'}defer: Boolean!, ${'$'}parent: Boolean!, ${'$'}take: Boolean!, ${'$'}skip: Boolean!) {
+                            selected: item {
+                                id
+                            }
+                            ... @include(if: ${'$'}parent) {
+                                ...Details @defer(if: ${'$'}defer, label: "details") @include(if: ${'$'}take)
+                            }
+                        }
+                        fragment Details on Query {
+                            selected: item @skip(if: ${'$'}skip) {
+                                name
+                            }
+                            other
+                        }
+                    """.trimIndent(),
+                ),
+            )
+
+            // When
+            val executable = operation.makeLegacyExecutable(
+                variables = mapOf("defer" to defer, "parent" to parent, "take" to take, "skip" to skip),
+                graphQLContext = GraphQLContext.getDefault(),
+                locale = Locale.ROOT,
+            )
+            val (document) = compileToDocument(
+                schema = schema,
+                operationName = executable.operationName,
+                fields = executable.topLevelFields,
+                operationKind = executable.operation,
+            )
+
+            // Then
+            val expected = linkedMapOf<Pair<String?, String>, List<String>>(
+                (null to "selected") to listOf("id"),
+            )
+            if (parent && take) {
+                val label = if (defer) "details" else null
+                if (!skip) {
+                    expected[label to "selected"] = if (defer) listOf("name") else listOf("id", "name")
+                }
+                expected[label to "other"] = emptyList()
+            }
+            assertEquals(expected.size, executable.topLevelFields.size)
+            assertEquals(
+                expected,
+                executable.topLevelFields.associate { field ->
+                    (field.deferredExecutions.singleOrNull()?.label to field.resultKey) to field.children.map { it.fieldName }
+                },
+            )
+            assertEquals(emptyList(), Validator().validateDocument(schema, document, Locale.ROOT))
+        }
+
+        return listOf(false, true).flatMap { defer ->
+            listOf(false, true).flatMap { parent ->
+                listOf(false, true).flatMap { take ->
+                    listOf(false, true).map { skip ->
+                        TestCase(defer = defer, parent = parent, take = take, skip = skip)
+                    }
+                }
+            }
+        }.map { testCase ->
+            DynamicTest.dynamicTest(testCase.toString()) {
+                execute(testCase)
+            }
+        }
+    }
+
+    @TestFactory
+    fun `defer fallback copies retain narrowed runtime types`(): List<DynamicTest> {
+        data class TestCase(
+            val name: String,
+            val defer: Boolean,
+        )
+
+        fun execute(testCase: TestCase) {
+            // Given
+            val operation = assertNotNull(
+                parseOperation(
+                    schema = schema,
+                    query = """
+                        query Narrowed(${'$'}defer: Boolean!) {
+                            items {
+                                id
+                                ... on Subset @defer(if: ${'$'}defer, label: "subset") {
+                                    displayName: name
+                                }
+                            }
+                        }
+                    """.trimIndent(),
+                ),
+            )
+
+            // When
+            val executable = operation.makeLegacyExecutable(
+                variables = mapOf("defer" to testCase.defer),
+                graphQLContext = GraphQLContext.getDefault(),
+                locale = Locale.ROOT,
+            )
+            val (document) = compileToDocument(
+                schema = schema,
+                operationName = executable.operationName,
+                fields = executable.topLevelFields,
+                operationKind = executable.operation,
+            )
+
+            // Then
+            val fields = executable.topLevelFields.single().children
+            assertEquals(2, fields.size)
+            val name = fields.single { it.resultKey == "displayName" }
+            assertEquals(setOf("A", "B"), name.objectTypeNames)
+            assertEquals<List<String?>>(if (testCase.defer) listOf("subset") else emptyList(), name.deferredExecutions.map { it.label })
+            assertEquals(emptyList(), Validator().validateDocument(schema, document, Locale.ROOT))
+        }
+
+        return listOf(
+            TestCase(name = "fallback", defer = false),
+            TestCase(name = "deferred", defer = true),
         ).map { testCase ->
             DynamicTest.dynamicTest(testCase.name) {
                 execute(testCase)
