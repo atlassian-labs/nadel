@@ -44,13 +44,26 @@ fun interface NadelIntrospectionRunnerFactory {
 open class NadelDefaultIntrospectionRunner(schema: GraphQLSchema) : ServiceExecution {
     protected val graphQL: GraphQL = GraphQL
         .newGraphQL(injectNamespaceDataFetchers(schema))
-        // A subscription only asks for the `__typename` of a namespaced field here. There is no stream of events to
-        // subscribe to, so it is executed like a query
-        .subscriptionExecutionStrategy(AsyncExecutionStrategy())
         .build()
 
+    /**
+     * Only created and used when [graphql.nadel.NadelExecutionHints.namespacedSubscriptionTypename] is on.
+     *
+     * A subscription only asks for the `__typename` of a namespaced field here. There is no stream of events to
+     * subscribe to, so this executes a subscription like a query.
+     */
+    private val subscriptionGraphQL: GraphQL by lazy {
+        graphQL.transform { builder ->
+            builder.subscriptionExecutionStrategy(AsyncExecutionStrategy())
+        }
+    }
+
     override fun execute(serviceExecutionParameters: ServiceExecutionParameters): CompletableFuture<ServiceExecutionResult> {
-        if (!canExecute(serviceExecutionParameters)) {
+        if (serviceExecutionParameters.operationDefinition.operation == OperationDefinition.Operation.SUBSCRIPTION) {
+            if (serviceExecutionParameters.executionContext.hints.namespacedSubscriptionTypename()) {
+                return executeSubscription(serviceExecutionParameters)
+            }
+
             return CompletableFuture.completedFuture(NadelServiceExecutionResultImpl())
         }
         val executionContext = serviceExecutionParameters.executionContext
@@ -86,22 +99,35 @@ open class NadelDefaultIntrospectionRunner(schema: GraphQLSchema) : ServiceExecu
     }
 
     /**
-     * A subscription has nothing to execute here, except for the `__typename` of a namespaced field when
-     * [graphql.nadel.NadelExecutionHints.namespacedSubscriptionTypename] is on.
+     * Only used when [graphql.nadel.NadelExecutionHints.namespacedSubscriptionTypename] is on.
+     *
+     * Resolves the `__typename` of a namespaced field, which is all that a subscription asks for here.
      */
-    private fun canExecute(serviceExecutionParameters: ServiceExecutionParameters): Boolean {
-        val operationDefinition = serviceExecutionParameters.operationDefinition
-        if (operationDefinition.operation != OperationDefinition.Operation.SUBSCRIPTION) {
-            return true
-        }
-
+    private fun executeSubscription(
+        serviceExecutionParameters: ServiceExecutionParameters,
+    ): CompletableFuture<ServiceExecutionResult> {
         // GraphQL does not allow an introspection field at the root of a subscription
-        val hasRootIntrospectionField = operationDefinition.selectionSet
+        val hasRootIntrospectionField = serviceExecutionParameters.operationDefinition.selectionSet
             .getSelectionsOfType(Field::class.java)
             .any { it.name.startsWith("__") }
+        if (hasRootIntrospectionField) {
+            return CompletableFuture.completedFuture(NadelServiceExecutionResultImpl())
+        }
 
-        return !hasRootIntrospectionField
-            && serviceExecutionParameters.executionContext.hints.namespacedSubscriptionTypename()
+        return subscriptionGraphQL
+            .executeAsync(
+                ExecutionInput.newExecutionInput()
+                    .query(AstPrinter.printAstCompact(serviceExecutionParameters.query))
+                    .variables(serviceExecutionParameters.variables)
+                    .also(::makeExecutionInput)
+                    .build()
+            )
+            .thenApply {
+                NadelServiceExecutionResultImpl(
+                    data = it.getData() ?: mutableMapOf(),
+                    errors = it.errors.mapTo(ArrayList(), ::toSpecification),
+                )
+            }
     }
 
     protected open fun makeExecutionInput(input: ExecutionInput.Builder) {
