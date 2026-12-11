@@ -4,8 +4,10 @@ import graphql.ExecutionInput
 import graphql.ExperimentalApi
 import graphql.GraphQL
 import graphql.GraphqlErrorHelper.toSpecification
+import graphql.execution.AsyncExecutionStrategy
 import graphql.incremental.IncrementalExecutionResult
 import graphql.language.AstPrinter
+import graphql.language.Field
 import graphql.language.OperationDefinition
 import graphql.nadel.NadelIncrementalServiceExecutionResult
 import graphql.nadel.NadelServiceExecutionResultImpl
@@ -42,10 +44,13 @@ fun interface NadelIntrospectionRunnerFactory {
 open class NadelDefaultIntrospectionRunner(schema: GraphQLSchema) : ServiceExecution {
     protected val graphQL: GraphQL = GraphQL
         .newGraphQL(injectNamespaceDataFetchers(schema))
+        // A subscription only asks for the `__typename` of a namespaced field here. There is no stream of events to
+        // subscribe to, so it is executed like a query
+        .subscriptionExecutionStrategy(AsyncExecutionStrategy())
         .build()
 
     override fun execute(serviceExecutionParameters: ServiceExecutionParameters): CompletableFuture<ServiceExecutionResult> {
-        if (serviceExecutionParameters.operationDefinition.operation == OperationDefinition.Operation.SUBSCRIPTION) {
+        if (!canExecute(serviceExecutionParameters)) {
             return CompletableFuture.completedFuture(NadelServiceExecutionResultImpl())
         }
         val executionContext = serviceExecutionParameters.executionContext
@@ -78,6 +83,25 @@ open class NadelDefaultIntrospectionRunner(schema: GraphQLSchema) : ServiceExecu
                     )
                 }
             }
+    }
+
+    /**
+     * A subscription has nothing to execute here, except for the `__typename` of a namespaced field when
+     * [graphql.nadel.NadelExecutionHints.namespacedSubscriptionTypename] is on.
+     */
+    private fun canExecute(serviceExecutionParameters: ServiceExecutionParameters): Boolean {
+        val operationDefinition = serviceExecutionParameters.operationDefinition
+        if (operationDefinition.operation != OperationDefinition.Operation.SUBSCRIPTION) {
+            return true
+        }
+
+        // GraphQL does not allow an introspection field at the root of a subscription
+        val hasRootIntrospectionField = operationDefinition.selectionSet
+            .getSelectionsOfType(Field::class.java)
+            .any { it.name.startsWith("__") }
+
+        return !hasRootIntrospectionField
+            && serviceExecutionParameters.executionContext.hints.namespacedSubscriptionTypename()
     }
 
     protected open fun makeExecutionInput(input: ExecutionInput.Builder) {
