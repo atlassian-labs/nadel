@@ -174,7 +174,9 @@ internal class NadelFieldToService(
     }
 
     /**
-     * The introspection service resolves a namespace's `__typename`, because no single service owns the namespace.
+     * The introspection service resolves a namespace's `__typename`, because Nadel knows the type from its own
+     * schema. This spares a call to a service only to learn the type name, and such a call has no arguments to
+     * route it by when the service is sharded.
      *
      * It can't execute a subscription though, and returns nothing for one. So in a subscription the `__typename`
      * goes to the service of the first other field under the namespace, as it would without `@namespaced`, when
