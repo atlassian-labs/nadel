@@ -34,7 +34,7 @@ internal class NadelFieldToService(
         if (!batchPrefixedFields && !batchNamespacedFields) {
             return query.topLevelFields.flatMap { topLevelField ->
                 if (isNamespacedField(topLevelField)) {
-                    getServicePairsForNamespacedFields(topLevelField)
+                    getServicePairsForNamespacedFields(topLevelField, executionContext)
                 } else {
                     listOf(NadelFieldAndService(fields = listOf(topLevelField), service = getService(topLevelField)))
                 }
@@ -45,7 +45,7 @@ internal class NadelFieldToService(
         val batchedByGroup = LinkedHashMap<NadelBatchGroup, MutableList<ExecutableNormalizedField>>()
         for (topLevelField in query.topLevelFields) {
             if (isNamespacedField(topLevelField)) {
-                for (entry in getServicePairsForNamespacedFields(topLevelField)) {
+                for (entry in getServicePairsForNamespacedFields(topLevelField, executionContext)) {
                     val group = if (batchNamespacedFields) {
                         getNamespaceBatchGroup(executionContext, entry)
                     } else {
@@ -155,10 +155,15 @@ internal class NadelFieldToService(
 
     private fun getServicePairsForNamespacedFields(
         topLevelField: ExecutableNormalizedField,
+        executionContext: NadelExecutionContext,
     ): List<NadelFieldAndService> {
         return topLevelField.children
             .groupBy { childField ->
-                getServiceForNamespacedField(childField)
+                if (childField.name == Introspection.TypeNameMetaFieldDef.name) {
+                    getServiceForNamespaceTypename(topLevelField, executionContext)
+                } else {
+                    getService(childField)
+                }
             }
             .map { (service, childTopLevelFields) ->
                 NadelFieldAndService(
@@ -168,14 +173,31 @@ internal class NadelFieldToService(
             }
     }
 
-    private fun getServiceForNamespacedField(
-        overallField: ExecutableNormalizedField,
+    /**
+     * The introspection service resolves a namespace's `__typename`, because no single service owns the namespace.
+     *
+     * It can't execute a subscription though, and returns nothing for one. So in a subscription the `__typename`
+     * goes to the service of the first other field under the namespace, as it would without `@namespaced`, when
+     * [NadelExecutionHints.namespacedSubscriptionTypename] is on for that service.
+     */
+    private fun getServiceForNamespaceTypename(
+        topLevelField: ExecutableNormalizedField,
+        executionContext: NadelExecutionContext,
     ): Service {
-        if (overallField.name == Introspection.TypeNameMetaFieldDef.name) {
+        if (executionContext.query.operation != Operation.SUBSCRIPTION) {
             return introspectionService
         }
 
-        return getService(overallField)
+        val subscribedFieldService = topLevelField.children
+            .firstOrNull { it.name != Introspection.TypeNameMetaFieldDef.name }
+            ?.let(::getService)
+            ?: return introspectionService
+
+        return if (executionContext.hints.namespacedSubscriptionTypename(subscribedFieldService)) {
+            subscribedFieldService
+        } else {
+            introspectionService
+        }
     }
 
     private fun getService(overallField: ExecutableNormalizedField): Service {
