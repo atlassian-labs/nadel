@@ -108,7 +108,7 @@ class NamespacedSubscriptionTypenameHintOffTest : NamespacedSubscriptionTypename
 
 /**
  * The `__typename` goes to the service that owns the field subscribed to, not to the one that declares the
- * namespace, so only one service is called. The hint is asked about that service too.
+ * namespace, so only one service is called.
  */
 class NamespacedSubscriptionTypenameAcrossServicesTest : NamespacedSubscriptionTypename(
     query = """
@@ -123,7 +123,6 @@ class NamespacedSubscriptionTypenameAcrossServicesTest : NamespacedSubscriptionT
     """.trimIndent(),
     subscribedField = "onReactionAdded",
     subscribedFieldService = "reactions",
-    hint = NadelNamespacedSubscriptionTypenameHint { service -> service.name == "reactions" },
     services = listOf(
         Service(
             name = "comments",

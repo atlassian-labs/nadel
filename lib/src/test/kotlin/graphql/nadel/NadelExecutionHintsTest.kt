@@ -71,12 +71,12 @@ class NadelExecutionHintsTest {
     fun `namespaced subscription typename defaults to disabled`() {
         val hints = NadelExecutionHints.newHints().build()
 
-        assertFalse(hints.namespacedSubscriptionTypename(allowedService))
+        assertFalse(hints.namespacedSubscriptionTypename())
     }
 
     @Test
-    fun `toBuilder preserves the namespaced subscription typename hint and service selection`() {
-        val hint = NadelNamespacedSubscriptionTypenameHint { service -> service === allowedService }
+    fun `toBuilder preserves the namespaced subscription typename hint`() {
+        val hint = NadelNamespacedSubscriptionTypenameHint { true }
         val hints = NadelExecutionHints.newHints()
             .namespacedSubscriptionTypename(hint)
             .build()
@@ -86,7 +86,6 @@ class NadelExecutionHintsTest {
             .build()
 
         assertSame(hint, copiedHints.namespacedSubscriptionTypename)
-        assertTrue(copiedHints.namespacedSubscriptionTypename(allowedService))
-        assertFalse(copiedHints.namespacedSubscriptionTypename(excludedService))
+        assertTrue(copiedHints.namespacedSubscriptionTypename())
     }
 }

@@ -159,11 +159,7 @@ internal class NadelFieldToService(
     ): List<NadelFieldAndService> {
         return topLevelField.children
             .groupBy { childField ->
-                if (childField.name == Introspection.TypeNameMetaFieldDef.name) {
-                    getServiceForNamespaceTypename(topLevelField, executionContext)
-                } else {
-                    getService(childField)
-                }
+                getServiceForNamespacedField(childField, topLevelField, executionContext)
             }
             .map { (service, childTopLevelFields) ->
                 NadelFieldAndService(
@@ -173,33 +169,44 @@ internal class NadelFieldToService(
             }
     }
 
+    private fun getServiceForNamespacedField(
+        overallField: ExecutableNormalizedField,
+        namespaceField: ExecutableNormalizedField,
+        executionContext: NadelExecutionContext,
+    ): Service {
+        if (overallField.name == Introspection.TypeNameMetaFieldDef.name) {
+            if (executionContext.hints.namespacedSubscriptionTypename()) {
+                return getServiceForNamespaceTypename(namespaceField, executionContext.query.operation)
+            }
+
+            return introspectionService
+        }
+
+        return getService(overallField)
+    }
+
     /**
+     * Only used when [NadelExecutionHints.namespacedSubscriptionTypename] is on.
+     *
      * The introspection service resolves a namespace's `__typename`, because Nadel knows the type from its own
      * schema. This spares a call to a service only to learn the type name, and such a call has no arguments to
      * route it by when the service is sharded.
      *
      * It can't execute a subscription though, and returns nothing for one. So in a subscription the `__typename`
-     * goes to the service of the first other field under the namespace, as it would without `@namespaced`, when
-     * [NadelExecutionHints.namespacedSubscriptionTypename] is on for that service.
+     * goes to the service of the first other field under the namespace, as it would without `@namespaced`.
      */
     private fun getServiceForNamespaceTypename(
-        topLevelField: ExecutableNormalizedField,
-        executionContext: NadelExecutionContext,
+        namespaceField: ExecutableNormalizedField,
+        operation: Operation,
     ): Service {
-        if (executionContext.query.operation != Operation.SUBSCRIPTION) {
+        if (operation != Operation.SUBSCRIPTION) {
             return introspectionService
         }
 
-        val subscribedFieldService = topLevelField.children
+        return namespaceField.children
             .firstOrNull { it.name != Introspection.TypeNameMetaFieldDef.name }
             ?.let(::getService)
-            ?: return introspectionService
-
-        return if (executionContext.hints.namespacedSubscriptionTypename(subscribedFieldService)) {
-            subscribedFieldService
-        } else {
-            introspectionService
-        }
+            ?: introspectionService
     }
 
     private fun getService(overallField: ExecutableNormalizedField): Service {
