@@ -9,6 +9,7 @@ import graphql.nadel.hints.NadelDisableSharedTypesHint
 import graphql.nadel.hints.NadelExecuteOnEngineSchemaHint
 import graphql.nadel.hints.NadelHydrationExecutableSourceFields
 import graphql.nadel.hints.NadelHydrationFilterObjectTypesHint
+import graphql.nadel.hints.NadelNamespacedSubscriptionTypenameHint
 import graphql.nadel.hints.NadelNewQueryFactoryHint
 import graphql.nadel.hints.NadelReachableUnderlyingServiceTypesHint
 import graphql.nadel.hints.NadelShadowUnderlyingTypeNameInvestigation
@@ -27,7 +28,8 @@ data class NadelExecutionHints(
     val useReachableUnderlyingServiceTypes: NadelReachableUnderlyingServiceTypesHint,
     val batchRootFields: NadelBatchRootFieldsHint,
     val batchNamespacedRootFields: NadelBatchNamespacedRootFieldsHint,
-    val leaveServiceResultAloneHint : NadelLeaveServiceResultAloneHint
+    val leaveServiceResultAloneHint : NadelLeaveServiceResultAloneHint,
+    val namespacedSubscriptionTypename: NadelNamespacedSubscriptionTypenameHint,
 ) {
     /**
      * Returns a builder with the same field values as this object.
@@ -53,6 +55,7 @@ data class NadelExecutionHints(
         private var batchRootFields = NadelBatchRootFieldsHint { false }
         private var batchNamespacedRootFields = NadelBatchNamespacedRootFieldsHint { false }
         private var leaveServiceResultAloneHint = NadelLeaveServiceResultAloneHint { false }
+        private var namespacedSubscriptionTypename = NadelNamespacedSubscriptionTypenameHint { false }
 
         constructor()
 
@@ -70,6 +73,7 @@ data class NadelExecutionHints(
             batchRootFields = nadelExecutionHints.batchRootFields
             batchNamespacedRootFields = nadelExecutionHints.batchNamespacedRootFields
             leaveServiceResultAloneHint = nadelExecutionHints.leaveServiceResultAloneHint
+            namespacedSubscriptionTypename = nadelExecutionHints.namespacedSubscriptionTypename
         }
 
         fun legacyOperationNames(flag: LegacyOperationNamesHint): Builder {
@@ -137,6 +141,11 @@ data class NadelExecutionHints(
             return this
         }
 
+        fun namespacedSubscriptionTypename(flag: NadelNamespacedSubscriptionTypenameHint): Builder {
+            namespacedSubscriptionTypename = flag
+            return this
+        }
+
         fun build(): NadelExecutionHints {
             return NadelExecutionHints(
                 legacyOperationNames,
@@ -151,7 +160,8 @@ data class NadelExecutionHints(
                 useReachableUnderlyingServiceTypes,
                 batchRootFields,
                 batchNamespacedRootFields,
-                leaveServiceResultAloneHint
+                leaveServiceResultAloneHint,
+                namespacedSubscriptionTypename,
             )
         }
     }
