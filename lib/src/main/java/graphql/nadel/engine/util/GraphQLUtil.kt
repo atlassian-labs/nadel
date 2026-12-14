@@ -65,7 +65,9 @@ import graphql.schema.GraphQLCodeRegistry
 import graphql.schema.GraphQLFieldDefinition
 import graphql.schema.GraphQLFieldsContainer
 import graphql.schema.GraphQLInputType
+import graphql.schema.GraphQLList
 import graphql.schema.GraphQLNamedType
+import graphql.schema.GraphQLNonNull
 import graphql.schema.GraphQLObjectType
 import graphql.schema.GraphQLSchema
 import graphql.schema.GraphQLType
@@ -347,6 +349,38 @@ fun deepClone(
                     }
             }
     }
+}
+
+internal fun GraphQLType.structurallyEquals(other: GraphQLType): Boolean {
+    if (this === other) {
+        return true
+    }
+
+    return whenType(
+        listType = {
+            other is GraphQLList && it.wrappedType.structurallyEquals(other.wrappedType)
+        },
+        nonNull = {
+            other is GraphQLNonNull && it.wrappedType.structurallyEquals(other.wrappedType)
+        },
+        unmodifiedType = {
+            other is GraphQLUnmodifiedType && it.name == other.name
+        },
+    )
+}
+
+internal fun GraphQLType.structuralHashCode(): Int {
+    return whenType(
+        listType = {
+            31 * it.wrappedType.structuralHashCode() + '['.code
+        },
+        nonNull = {
+            31 * it.wrappedType.structuralHashCode() + '!'.code
+        },
+        unmodifiedType = {
+            it.name.hashCode()
+        },
+    )
 }
 
 fun GraphQLType.unwrapOne(): GraphQLType {
