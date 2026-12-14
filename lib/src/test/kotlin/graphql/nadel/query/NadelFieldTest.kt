@@ -575,6 +575,7 @@ class NadelFieldTest {
                 include = include,
                 deferredExecutions = deferredExecutions,
                 level = level,
+                deferredExecutionConditions = emptyMap(),
             )
         }
 
@@ -615,6 +616,7 @@ class NadelFieldTest {
             include = NadelIncludeDependsOn.True,
             deferredExecutions = emptySet(),
             level = 2,
+            deferredExecutionConditions = emptyMap(),
         )
     }
 
@@ -631,6 +633,7 @@ class NadelFieldTest {
             include = NadelIncludeDependsOn.True,
             deferredExecutions = emptySet(),
             level = 3,
+            deferredExecutionConditions = emptyMap(),
         )
     }
 
@@ -647,6 +650,7 @@ class NadelFieldTest {
             include = NadelIncludeDependsOn.True,
             deferredExecutions = emptySet(),
             level = 1,
+            deferredExecutionConditions = emptyMap(),
         )
     }
 }

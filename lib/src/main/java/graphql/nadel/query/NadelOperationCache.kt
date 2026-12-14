@@ -23,4 +23,6 @@ internal data class NadelOperationCacheKey(
     val query: String,
     val operationName: String?,
     val deferSupport: Boolean,
+    @Deprecated("Legacy defer compatibility only")
+    val legacyDeferMerging: Boolean,
 ) : NadelOperationCache.Key

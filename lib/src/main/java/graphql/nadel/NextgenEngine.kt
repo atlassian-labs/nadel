@@ -177,6 +177,7 @@ internal class NextgenEngine(
             val operation = if (executionHints.newQueryFactory()) {
                 val operationName = executionInput.operationName
                 val deferSupport = executionHints.deferSupport()
+                val legacyDeferMerging = executionHints.legacyDeferMerging()
                 val operationCache = if (executeOnEngineSchema) engineSchemaOperationCache else querySchemaOperationCache
 
                 fun parseOperation(): NadelOperation {
@@ -189,6 +190,7 @@ internal class NextgenEngine(
                             maxDepthCount = maxQueryDepth,
                             deferSupport = deferSupport,
                             cache = if (executeOnEngineSchema) engineSchemaOperationFactoryCache else querySchemaOperationFactoryCache,
+                            legacyDeferMerging = legacyDeferMerging,
                         ).create()
                     }
                 }
@@ -202,6 +204,7 @@ internal class NextgenEngine(
                             query = executionInput.query,
                             operationName = operationName,
                             deferSupport = deferSupport,
+                            legacyDeferMerging = legacyDeferMerging,
                         ),
                         onCacheMiss = { parseOperation() },
                     )

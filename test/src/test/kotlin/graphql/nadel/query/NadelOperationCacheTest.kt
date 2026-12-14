@@ -45,10 +45,10 @@ class NadelOperationCacheTest {
         assertNotSame(firstQuery, secondQuery)
 
         // When
-        val first = nadel.execute(input(query = firstQuery)).await()
+        val first = nadel.execute(input(query = firstQuery, legacyDeferMerging = false)).await()
         val cachedOperation = caches[1].operations.values.single()
         val second = nadel.execute(
-            input(query = secondQuery, variables = mapOf("value" to "second", "includeExtra" to true)),
+            input(query = secondQuery, variables = mapOf("value" to "second", "includeExtra" to true), legacyDeferMerging = false),
         ).await()
 
         // Then
@@ -82,8 +82,8 @@ class NadelOperationCacheTest {
         """.trimIndent()
 
         // When
-        val first = nadel.execute(input()).await()
-        val second = nadel.execute(input(query = differentQuery)).await()
+        val first = nadel.execute(input(legacyDeferMerging = false)).await()
+        val second = nadel.execute(input(query = differentQuery, legacyDeferMerging = false)).await()
 
         // Then
         assertEquals(emptyList(), first.errors)
@@ -111,8 +111,8 @@ class NadelOperationCacheTest {
         """.trimIndent()
 
         // When
-        val first = nadel.execute(input(query = multipleOperations, operationName = "First")).await()
-        val second = nadel.execute(input(query = multipleOperations, operationName = "Second")).await()
+        val first = nadel.execute(input(query = multipleOperations, operationName = "First", legacyDeferMerging = false)).await()
+        val second = nadel.execute(input(query = multipleOperations, operationName = "Second", legacyDeferMerging = false)).await()
 
         // Then
         assertEquals(emptyList(), first.errors)
@@ -128,10 +128,10 @@ class NadelOperationCacheTest {
     @Test
     fun `engine and query schemas have separate caches`() = runTest {
         // When
-        val queryResult = nadel.execute(input()).await()
-        val engineResult = nadel.execute(input(executeOnEngineSchema = true)).await()
-        val repeatedQueryResult = nadel.execute(input()).await()
-        val repeatedEngineResult = nadel.execute(input(executeOnEngineSchema = true)).await()
+        val queryResult = nadel.execute(input(legacyDeferMerging = false)).await()
+        val engineResult = nadel.execute(input(executeOnEngineSchema = true, legacyDeferMerging = false)).await()
+        val repeatedQueryResult = nadel.execute(input(legacyDeferMerging = false)).await()
+        val repeatedEngineResult = nadel.execute(input(executeOnEngineSchema = true, legacyDeferMerging = false)).await()
 
         // Then
         listOf(queryResult, engineResult, repeatedQueryResult, repeatedEngineResult).forEach { result ->
@@ -162,10 +162,10 @@ class NadelOperationCacheTest {
         """.trimIndent()
 
         // When
-        val deferred = nadel.execute(input(query = deferredQuery, deferSupport = true)).await()
+        val deferred = nadel.execute(input(query = deferredQuery, deferSupport = true, legacyDeferMerging = false)).await()
         val incremental = assertIs<IncrementalExecutionResult>(deferred)
         val partials = incremental.incrementalItemPublisher.asFlow().toList()
-        val nonDeferred = nadel.execute(input(query = deferredQuery)).await()
+        val nonDeferred = nadel.execute(input(query = deferredQuery, legacyDeferMerging = false)).await()
 
         // Then
         assertEquals(emptyList(), deferred.errors)
@@ -181,14 +181,56 @@ class NadelOperationCacheTest {
     }
 
     @Test
+    fun `legacy defer merging has separate cache entries`() = runTest {
+        // Given
+        val deferredQuery = """
+            {
+                echo(value: "first") { value }
+                ... @defer(label: "extra") {
+                    echo(value: "first") { extra }
+                }
+            }
+        """.trimIndent()
+
+        // When
+        val results = listOf(false, true, false).map { legacyDeferMerging ->
+            val result = nadel.execute(
+                input(
+                    query = deferredQuery,
+                    variables = emptyMap(),
+                    deferSupport = true,
+                    legacyDeferMerging = legacyDeferMerging,
+                ),
+            ).await()
+            val partials = if (result is IncrementalExecutionResult) {
+                result.incrementalItemPublisher.asFlow().toList()
+            } else {
+                emptyList()
+            }
+            result.errors to combineExecutionResults(result.toSpecification(), partials.map { it.toSpecification() })["data"]
+        }
+
+        // Then
+        val expectedData = mapOf("echo" to mapOf("value" to "first", "extra" to "extra-first"))
+        results.forEach { (errors, data) ->
+            assertEquals(emptyList(), errors)
+            assertEquals(expectedData, data)
+        }
+        assertEquals(listOf(0, 2), caches.map { it.misses.get() })
+        assertEquals(listOf(1, 2), caches[1].operations.values.map { it.topLevelFields.size }.sorted())
+        assertEquals(2, timedSteps.count { it == RootStep.OperationParsing })
+        assertEquals(3, timedSteps.count { it == RootStep.OperationBuilding })
+    }
+
+    @Test
     fun `Nadel instances create their own caches`() = runTest {
         // Given
         val secondNadel = makeNadel()
 
         try {
             // When
-            val first = nadel.execute(input()).await()
-            val second = secondNadel.execute(input()).await()
+            val first = nadel.execute(input(legacyDeferMerging = false)).await()
+            val second = secondNadel.execute(input(legacyDeferMerging = false)).await()
 
             // Then
             assertEquals(emptyList(), first.errors)
@@ -205,7 +247,7 @@ class NadelOperationCacheTest {
     @Test
     fun `the legacy factory does not use operation caches`() = runTest {
         // When
-        val result = nadel.execute(input(newQueryFactory = false)).await()
+        val result = nadel.execute(input(newQueryFactory = false, legacyDeferMerging = false)).await()
 
         // Then
         assertEquals(emptyList(), result.errors)
@@ -221,7 +263,7 @@ class NadelOperationCacheTest {
 
         // When
         val requests = values.map { value ->
-            nadel.execute(input(variables = mapOf("value" to value)))
+            nadel.execute(input(variables = mapOf("value" to value), legacyDeferMerging = false))
         }
         val results = requests.map { it.await() }
 
@@ -242,8 +284,8 @@ class NadelOperationCacheTest {
         isTimingEnabled = false
 
         // When
-        val first = nadel.execute(input()).await()
-        val second = nadel.execute(input()).await()
+        val first = nadel.execute(input(legacyDeferMerging = false)).await()
+        val second = nadel.execute(input(legacyDeferMerging = false)).await()
 
         // Then
         assertEquals(emptyList(), first.errors)
@@ -267,7 +309,7 @@ class NadelOperationCacheTest {
         isTimingEnabled = false
 
         // When
-        val result = nadel.execute(input(newQueryFactory = false)).await()
+        val result = nadel.execute(input(newQueryFactory = false, legacyDeferMerging = false)).await()
 
         // Then
         assertEquals(emptyList(), result.errors)
@@ -384,6 +426,7 @@ class NadelOperationCacheTest {
         executeOnEngineSchema: Boolean = false,
         deferSupport: Boolean = false,
         newQueryFactory: Boolean = true,
+        legacyDeferMerging: Boolean,
     ): NadelExecutionInput {
         return NadelExecutionInput.newNadelExecutionInput()
             .query(query)
@@ -394,6 +437,7 @@ class NadelOperationCacheTest {
                     .newQueryFactory { newQueryFactory }
                     .executeOnEngineSchema { executeOnEngineSchema }
                     .deferSupport { deferSupport }
+                    .legacyDeferMerging { legacyDeferMerging }
                     .build(),
             )
             .build()

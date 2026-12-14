@@ -551,6 +551,7 @@ class NadelExecutableToDocumentTest {
             maxDepthCount = 50,
             deferSupport = true,
             cache = null,
+            legacyDeferMerging = false,
         ).create()
         val executable = operation.makeLegacyExecutable(emptyMap(), GraphQLContext.getDefault(), Locale.ROOT)
 
@@ -2939,6 +2940,7 @@ private fun parseOperation(
         maxDepthCount = 50,
         deferSupport = true,
         cache = null,
+        legacyDeferMerging = false,
     )
 
     return graphQLSchema to factory.create()

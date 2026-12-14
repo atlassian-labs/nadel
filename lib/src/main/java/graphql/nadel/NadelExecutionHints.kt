@@ -9,6 +9,7 @@ import graphql.nadel.hints.NadelDisableSharedTypesHint
 import graphql.nadel.hints.NadelExecuteOnEngineSchemaHint
 import graphql.nadel.hints.NadelHydrationExecutableSourceFields
 import graphql.nadel.hints.NadelHydrationFilterObjectTypesHint
+import graphql.nadel.hints.NadelLegacyDeferMergingHint
 import graphql.nadel.hints.NadelNamespacedSubscriptionTypenameHint
 import graphql.nadel.hints.NadelNewQueryFactoryHint
 import graphql.nadel.hints.NadelReachableUnderlyingServiceTypesHint
@@ -30,6 +31,8 @@ data class NadelExecutionHints(
     val batchNamespacedRootFields: NadelBatchNamespacedRootFieldsHint,
     val leaveServiceResultAloneHint : NadelLeaveServiceResultAloneHint,
     val namespacedSubscriptionTypename: NadelNamespacedSubscriptionTypenameHint,
+    @Deprecated("Legacy defer compatibility only")
+    val legacyDeferMerging: NadelLegacyDeferMergingHint,
 ) {
     /**
      * Returns a builder with the same field values as this object.
@@ -56,6 +59,8 @@ data class NadelExecutionHints(
         private var batchNamespacedRootFields = NadelBatchNamespacedRootFieldsHint { false }
         private var leaveServiceResultAloneHint = NadelLeaveServiceResultAloneHint { false }
         private var namespacedSubscriptionTypename = NadelNamespacedSubscriptionTypenameHint { false }
+        @Deprecated("Legacy defer compatibility only")
+        private var legacyDeferMerging = NadelLegacyDeferMergingHint { false }
 
         constructor()
 
@@ -74,6 +79,7 @@ data class NadelExecutionHints(
             batchNamespacedRootFields = nadelExecutionHints.batchNamespacedRootFields
             leaveServiceResultAloneHint = nadelExecutionHints.leaveServiceResultAloneHint
             namespacedSubscriptionTypename = nadelExecutionHints.namespacedSubscriptionTypename
+            legacyDeferMerging = nadelExecutionHints.legacyDeferMerging
         }
 
         fun legacyOperationNames(flag: LegacyOperationNamesHint): Builder {
@@ -146,6 +152,12 @@ data class NadelExecutionHints(
             return this
         }
 
+        @Deprecated("Legacy defer compatibility only")
+        fun legacyDeferMerging(flag: NadelLegacyDeferMergingHint): Builder {
+            legacyDeferMerging = flag
+            return this
+        }
+
         fun build(): NadelExecutionHints {
             return NadelExecutionHints(
                 legacyOperationNames,
@@ -162,6 +174,7 @@ data class NadelExecutionHints(
                 batchNamespacedRootFields,
                 leaveServiceResultAloneHint,
                 namespacedSubscriptionTypename,
+                legacyDeferMerging,
             )
         }
     }
