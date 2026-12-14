@@ -32,7 +32,6 @@ data class NadelExecutionHints(
     val leaveServiceResultAloneHint : NadelLeaveServiceResultAloneHint,
     val namespacedSubscriptionTypename: NadelNamespacedSubscriptionTypenameHint,
     @Deprecated("Legacy defer compatibility only")
-    @get:Deprecated("Legacy defer compatibility only")
     val legacyDeferMerging: NadelLegacyDeferMergingHint,
 ) {
     /**
