@@ -1,5 +1,5 @@
 // @formatter:off
-package graphql.nadel.tests.next.fixtures.defer
+package graphql.nadel.tests.next.fixtures.execution
 
 import graphql.nadel.tests.next.ExpectedNadelResult
 import graphql.nadel.tests.next.ExpectedServiceCall
@@ -10,7 +10,7 @@ import kotlin.collections.List
 import kotlin.collections.listOf
 
 private suspend fun main() {
-    graphql.nadel.tests.next.update<BatchedEagerFieldSharingDeferredNamespaceTest>()
+    graphql.nadel.tests.next.update<MergedFieldVariablePrintingTest>()
 }
 
 /**
@@ -19,24 +19,22 @@ private suspend fun main() {
  * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots]
  */
 @Suppress("unused")
-public class BatchedEagerFieldSharingDeferredNamespaceTestSnapshot : TestSnapshot() {
+public class MergedFieldVariablePrintingTestSnapshot : TestSnapshot() {
     /**
      * Query
      *
      * ```graphql
-     * query Jif45Direct($issueKey: String!, $cloudId: ID!) {
+     * query MergedFieldVariables($issueKey: String!, $cloudId: ID!) {
      *     jira {
      *         issueByKey(key: $issueKey, cloudId: $cloudId) {
      *             key
      *         }
      *     }
-     *     ...Deferred @defer(label: "Probe")
-     * }
-     *
-     * fragment Deferred on Query {
-     *     jira {
-     *         issueByKey(key: $issueKey, cloudId: $cloudId) {
-     *             issueId
+     *     ... @defer(label: "details") {
+     *         jira {
+     *             issueByKey(key: $issueKey, cloudId: $cloudId) {
+     *                 issueId
+     *             }
      *         }
      *     }
      * }
@@ -46,8 +44,8 @@ public class BatchedEagerFieldSharingDeferredNamespaceTestSnapshot : TestSnapsho
      *
      * ```json
      * {
-     *   "issueKey": "PERFP50MD6-1006",
-     *   "cloudId": "0e423c29-620a-411b-b342-e69579256785"
+     *   "issueKey": "TEST-1",
+     *   "cloudId": "cloud-1"
      * }
      * ```
      */
@@ -55,13 +53,13 @@ public class BatchedEagerFieldSharingDeferredNamespaceTestSnapshot : TestSnapsho
             ExpectedServiceCall(
                 service = "jira",
                 query = """
-                | query Jif45Direct(${'$'}v0: String!, ${'$'}v1: ID!) {
+                | query MergedFieldVariables(${'$'}v0: String!, ${'$'}v1: ID!) {
                 |   jira {
                 |     issueByKey(cloudId: ${'$'}v1, key: ${'$'}v0) {
                 |       key
                 |     }
                 |   }
-                |   ... @defer(label: "Probe") {
+                |   ... @defer(label: "details") {
                 |     jira {
                 |       issueByKey(cloudId: ${'$'}v1, key: ${'$'}v0) {
                 |         issueId
@@ -72,8 +70,8 @@ public class BatchedEagerFieldSharingDeferredNamespaceTestSnapshot : TestSnapsho
                 """.trimMargin(),
                 variables = """
                 | {
-                |   "v0": "PERFP50MD6-1006",
-                |   "v1": "0e423c29-620a-411b-b342-e69579256785"
+                |   "v0": "TEST-1",
+                |   "v1": "cloud-1"
                 | }
                 """.trimMargin(),
                 result = """
@@ -81,8 +79,8 @@ public class BatchedEagerFieldSharingDeferredNamespaceTestSnapshot : TestSnapsho
                 |   "data": {
                 |     "jira": {
                 |       "issueByKey": {
-                |         "key": "PERFP50MD6-1006",
-                |         "issueId": "12021"
+                |         "key": "TEST-1",
+                |         "issueId": "issue-1"
                 |       }
                 |     }
                 |   }
@@ -99,8 +97,8 @@ public class BatchedEagerFieldSharingDeferredNamespaceTestSnapshot : TestSnapsho
      *   "data": {
      *     "jira": {
      *       "issueByKey": {
-     *         "key": "PERFP50MD6-1006",
-     *         "issueId": "12021"
+     *         "key": "TEST-1",
+     *         "issueId": "issue-1"
      *       }
      *     }
      *   }
@@ -113,8 +111,8 @@ public class BatchedEagerFieldSharingDeferredNamespaceTestSnapshot : TestSnapsho
             |   "data": {
             |     "jira": {
             |       "issueByKey": {
-            |         "key": "PERFP50MD6-1006",
-            |         "issueId": "12021"
+            |         "key": "TEST-1",
+            |         "issueId": "issue-1"
             |       }
             |     }
             |   }
