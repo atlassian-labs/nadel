@@ -528,6 +528,77 @@ class NadelExecutableToDocumentTest {
     }
 
     @Test
+    fun `eager and deferred fields share variables at the same typed path`() {
+        // Given
+        val (schema, operation) = parseOperation(
+            schema = """
+                directive @defer(if: Boolean, label: String) on FRAGMENT_SPREAD | INLINE_FRAGMENT
+                type Query {
+                    jira: Jira
+                }
+                type Jira {
+                    issueByKey(key: String!, cloudId: ID!): Issue
+                }
+                type Issue {
+                    key: String!
+                    issueId: ID!
+                }
+            """.trimIndent(),
+            query = """
+                query Lookup(${'$'}key: String!, ${'$'}cloudId: ID!) {
+                    jira {
+                        issueByKey(key: ${'$'}key, cloudId: ${'$'}cloudId) {
+                            key
+                        }
+                    }
+                    ... @defer(label: "redux") {
+                        jira {
+                            issueByKey(key: ${'$'}key, cloudId: ${'$'}cloudId) {
+                                issueId
+                            }
+                        }
+                    }
+                }
+            """.trimIndent(),
+        )
+        assertNotNull(operation)
+        val executable = operation.makeLegacyExecutable(
+            mapOf("key" to "TEST-1", "cloudId" to "cloud-1"),
+            GraphQLContext.getDefault(),
+            Locale.ROOT,
+        )
+
+        // When
+        val (document, variables) = compileToDocument(
+            schema = schema,
+            operationName = operation.operationName,
+            fields = executable.topLevelFields,
+            operationKind = executable.operation,
+        )
+
+        // Then
+        val expected = """
+            query Lookup(${'$'}v0: String!, ${'$'}v1: ID!) {
+                jira {
+                    issueByKey(key: ${'$'}v0, cloudId: ${'$'}v1) {
+                        key
+                    }
+                }
+                ... @defer(label: "redux") {
+                    jira {
+                        issueByKey(key: ${'$'}v0, cloudId: ${'$'}v1) {
+                            issueId
+                        }
+                    }
+                }
+            }
+        """.trimIndent()
+        assertEquals(AstPrinter.printAst(parseDocument(expected)), AstPrinter.printAst(document))
+        assertEquals(mapOf("v0" to "TEST-1", "v1" to "cloud-1"), variables)
+        validateQuery(schema, document)
+    }
+
+    @Test
     fun `custom scalar decimal literals retain their precision`() {
         // Given
         val schema = SchemaGenerator().makeExecutableSchema(
