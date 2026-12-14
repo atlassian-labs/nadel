@@ -3,7 +3,7 @@ package graphql.nadel.tests.next.fixtures.defer
 import graphql.nadel.NadelExecutionHints
 import graphql.nadel.tests.next.NadelIntegrationTest
 
-class EagerFieldSharingDeferredNamespaceTest : NadelIntegrationTest(
+open class EagerFieldSharingDeferredNamespaceTest : NadelIntegrationTest(
     query = """
         query Jif45Direct(${'$'}issueKey: String!, ${'$'}cloudId: ID!) {
             jira {
