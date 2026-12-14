@@ -181,6 +181,48 @@ class NadelOperationCacheTest {
     }
 
     @Test
+    fun `legacy defer merging has separate cache entries`() = runTest {
+        // Given
+        val deferredQuery = """
+            {
+                echo(value: "first") { value }
+                ... @defer(label: "extra") {
+                    echo(value: "first") { extra }
+                }
+            }
+        """.trimIndent()
+
+        // When
+        val results = listOf(false, true, false).map { legacyDeferMerging ->
+            val result = nadel.execute(
+                input(
+                    query = deferredQuery,
+                    variables = emptyMap(),
+                    deferSupport = true,
+                    legacyDeferMerging = legacyDeferMerging,
+                ),
+            ).await()
+            val partials = if (result is IncrementalExecutionResult) {
+                result.incrementalItemPublisher.asFlow().toList()
+            } else {
+                emptyList()
+            }
+            result.errors to combineExecutionResults(result.toSpecification(), partials.map { it.toSpecification() })["data"]
+        }
+
+        // Then
+        val expectedData = mapOf("echo" to mapOf("value" to "first", "extra" to "extra-first"))
+        results.forEach { (errors, data) ->
+            assertEquals(emptyList(), errors)
+            assertEquals(expectedData, data)
+        }
+        assertEquals(listOf(0, 2), caches.map { it.misses.get() })
+        assertEquals(listOf(1, 2), caches[1].operations.values.map { it.topLevelFields.size }.sorted())
+        assertEquals(2, timedSteps.count { it == RootStep.OperationParsing })
+        assertEquals(3, timedSteps.count { it == RootStep.OperationBuilding })
+    }
+
+    @Test
     fun `Nadel instances create their own caches`() = runTest {
         // Given
         val secondNadel = makeNadel()
@@ -384,6 +426,7 @@ class NadelOperationCacheTest {
         executeOnEngineSchema: Boolean = false,
         deferSupport: Boolean = false,
         newQueryFactory: Boolean = true,
+        legacyDeferMerging: Boolean = false,
     ): NadelExecutionInput {
         return NadelExecutionInput.newNadelExecutionInput()
             .query(query)
@@ -394,6 +437,7 @@ class NadelOperationCacheTest {
                     .newQueryFactory { newQueryFactory }
                     .executeOnEngineSchema { executeOnEngineSchema }
                     .deferSupport { deferSupport }
+                    .legacyDeferMerging { legacyDeferMerging }
                     .build(),
             )
             .build()

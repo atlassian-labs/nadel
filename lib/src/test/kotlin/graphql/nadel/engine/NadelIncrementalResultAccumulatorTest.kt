@@ -813,6 +813,7 @@ class NadelIncrementalResultAccumulatorTest {
             maxDepthCount = Int.MAX_VALUE,
             deferSupport = true,
             cache = null,
+            legacyDeferMerging = false,
         ).create().makeLegacyExecutable(variables, GraphQLContext.getDefault(), Locale.ROOT)
     }
 

@@ -20,6 +20,7 @@ data class NadelField(
     val include: NadelIncludeDependsOn,
     val deferredExecutions: Set<NadelDeferExecution>,
     val level: Int,
+    private val deferredExecutionConditions: Map<NadelDeferExecution, NadelIncludeDependsOn> = emptyMap(),
 ) {
     internal val mergeHashCode = calculateMergeHashCode()
 
@@ -74,7 +75,11 @@ data class NadelField(
             .level(level)
             .deferredExecutions(
                 deferredExecutions.mapNotNullTo(LinkedHashSet()) {
-                    it.makeExecutable(variables)
+                    if (deferredExecutionConditions[it]?.evaluate(variables) == false) {
+                        null
+                    } else {
+                        it.makeExecutable(variables)
+                    }
                 },
             )
             .build()
@@ -141,6 +146,7 @@ data class NadelField(
             && arguments == other.arguments
             && include == other.include
             && deferredExecutions == other.deferredExecutions
+            && deferredExecutionConditions == other.deferredExecutionConditions
     }
 
     private fun calculateMergeHashCode(): Int {
@@ -149,6 +155,7 @@ data class NadelField(
         result = 31 * result + arguments.hashCode()
         result = 31 * result + include.hashCode()
         result = 31 * result + deferredExecutions.hashCode()
+        result = 31 * result + deferredExecutionConditions.hashCode()
         result = 31 * result + level
         result = 31 * result + narrowedObjectTypeNames.hashCode()
 

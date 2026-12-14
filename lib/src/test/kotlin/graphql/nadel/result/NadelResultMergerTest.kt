@@ -49,6 +49,7 @@ class NadelResultMergerTest {
                 maxDepthCount = Int.MAX_VALUE,
                 deferSupport = testCase.deferSupport,
                 cache = null,
+                legacyDeferMerging = false,
             ).create().makeLegacyExecutable(emptyMap(), GraphQLContext.getDefault(), Locale.ROOT)
             val serviceResult = NadelServiceExecutionResultImpl(data = testCase.data.toMutableMap())
 
@@ -190,6 +191,7 @@ class NadelResultMergerTest {
                 maxDepthCount = Int.MAX_VALUE,
                 deferSupport = true,
                 cache = null,
+                legacyDeferMerging = false,
             ).create().makeLegacyExecutable(emptyMap(), GraphQLContext.getDefault(), Locale.ROOT)
             val serviceResult = NadelServiceExecutionResultImpl(data = testCase.data.toMutableMap())
 
@@ -313,6 +315,7 @@ class NadelResultMergerTest {
                 maxDepthCount = Int.MAX_VALUE,
                 deferSupport = true,
                 cache = null,
+                legacyDeferMerging = false,
             ).create().makeLegacyExecutable(emptyMap(), GraphQLContext.getDefault(), Locale.ROOT)
             val results = listOf(testCase.existingData, testCase.newData).map { issue ->
                 NadelServiceExecutionResultImpl(

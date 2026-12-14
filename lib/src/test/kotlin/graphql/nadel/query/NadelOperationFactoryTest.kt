@@ -48,6 +48,7 @@ class NadelOperationFactoryTest {
                 maxDepthCount = 10,
                 deferSupport = true,
                 cache = null,
+                legacyDeferMerging = false,
             )
 
             // When
@@ -3887,6 +3888,7 @@ class NadelOperationFactoryTest {
                     maxDepthCount = 10,
                     deferSupport = true,
                     cache = null,
+                    legacyDeferMerging = false,
                 )
 
                 // When
@@ -3924,6 +3926,7 @@ class NadelOperationFactoryTest {
                     maxDepthCount = 10,
                     deferSupport = true,
                     cache = null,
+                    legacyDeferMerging = false,
                 )
 
                 // When
@@ -4076,6 +4079,7 @@ class NadelOperationFactoryTest {
                     maxDepthCount = 10,
                     deferSupport = true,
                     cache = null,
+                    legacyDeferMerging = false,
                 )
 
                 // When
@@ -8579,6 +8583,7 @@ private fun parseOperation(
         maxDepthCount = maxDepthCount,
         deferSupport = true,
         cache = null,
+        legacyDeferMerging = false,
     ).create()
 }
 
