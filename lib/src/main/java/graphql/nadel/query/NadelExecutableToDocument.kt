@@ -14,12 +14,9 @@ import graphql.language.SelectionSet
 import graphql.language.StringValue
 import graphql.language.TypeName
 import graphql.language.Value
-import graphql.language.VariableDefinition
-import graphql.language.VariableReference
 import graphql.nadel.engine.util.JsonMap
 import graphql.nadel.engine.util.getField
 import graphql.nadel.engine.util.getType
-import graphql.nadel.engine.util.toAst
 import graphql.nadel.engine.util.toObjectTypes
 import graphql.nadel.engine.util.unwrapAll
 import graphql.nadel.engine.util.whenType
@@ -27,27 +24,9 @@ import graphql.nadel.engine.util.whenValue
 import graphql.normalized.ExecutableNormalizedField
 import graphql.normalized.NormalizedInputValue
 import graphql.normalized.incremental.NormalizedDeferredExecution
-import graphql.schema.GraphQLArgument
 import graphql.schema.GraphQLFieldsContainer
 import graphql.schema.GraphQLSchema
 import graphql.schema.GraphQLUnmodifiedType
-
-internal class NadelVariableAccumulator {
-    val definitions = mutableListOf<VariableDefinition>()
-
-    val values = mutableMapOf<String, Any?>()
-
-    fun accumulate(
-        argument: GraphQLArgument,
-        value: Any?,
-    ): VariableReference {
-        val varName = "v${definitions.size}"
-        val astType = argument.type.toAst()
-        definitions.add(VariableDefinition(varName, astType))
-        values[varName] = value
-        return VariableReference(varName)
-    }
-}
 
 fun compileToDocument(
     schema: GraphQLSchema,
@@ -67,6 +46,7 @@ fun compileToDocument(
                     compile(
                         schema = schema,
                         selectedOnType = operationKind.getType(schema),
+                        path = emptyList(),
                         fields = fields,
                         variableAccumulator = variableAccumulator,
                         forcePrintBareFields = forcePrintBareFields,
@@ -86,6 +66,7 @@ private data class NadelTypeFragmentKey(
 private fun compile(
     schema: GraphQLSchema,
     selectedOnType: GraphQLUnmodifiedType,
+    path: List<String>,
     fields: List<ExecutableNormalizedField>,
     variableAccumulator: NadelVariableAccumulator,
     forcePrintBareFields: Set<ExecutableNormalizedField>,
@@ -103,7 +84,14 @@ private fun compile(
                     isPossibleSelection(schema, selectedOnType, objectTypeName)
                 }
                 .forEach { objectTypeName ->
-                    val compiledField = compile(schema, schema.getObjectType(objectTypeName), field, variableAccumulator, forcePrintBareFields)
+                    val compiledField = compile(
+                        schema = schema,
+                        selectedOnType = schema.getObjectType(objectTypeName),
+                        path = path,
+                        field = field,
+                        variableAccumulator = variableAccumulator,
+                        forcePrintBareFields = forcePrintBareFields,
+                    )
 
                     if (field.deferredExecutions.isNotEmpty()) {
                         field.deferredExecutions.forEach { deferredExecution ->
@@ -122,7 +110,14 @@ private fun compile(
                     }
                 }
         } else {
-            val compiledField = compile(schema, selectedOnType, field, variableAccumulator, forcePrintBareFields)
+            val compiledField = compile(
+                schema = schema,
+                selectedOnType = selectedOnType,
+                path = path,
+                field = field,
+                variableAccumulator = variableAccumulator,
+                forcePrintBareFields = forcePrintBareFields,
+            )
             if (field.deferredExecutions.isNotEmpty()) {
                 field.deferredExecutions.forEach {
                     typeFragments.computeIfAbsent(NadelTypeFragmentKey(null, it)) {
@@ -171,13 +166,22 @@ private fun compile(
 private fun compile(
     schema: GraphQLSchema,
     selectedOnType: GraphQLUnmodifiedType,
+    path: List<String>,
     field: ExecutableNormalizedField,
     variableAccumulator: NadelVariableAccumulator,
     forcePrintBareFields: Set<ExecutableNormalizedField>,
 ): Field {
+    val fieldPath = path + selectedOnType.name + field.resultKey
     val selectionSet = if (field.children.isNotEmpty()) {
         val selectedOnType = schema.getField(selectedOnType as GraphQLFieldsContainer, field.name)!!.type.unwrapAll()
-        compile(schema, selectedOnType, field.children, variableAccumulator, forcePrintBareFields)
+        compile(
+            schema = schema,
+            selectedOnType = selectedOnType,
+            path = fieldPath,
+            fields = field.children,
+            variableAccumulator = variableAccumulator,
+            forcePrintBareFields = forcePrintBareFields,
+        )
     } else {
         null
     }
@@ -188,7 +192,7 @@ private fun compile(
                 val argumentName = argumentDef.name
                 if (argumentName in field.normalizedArguments) {
                     val normalizedValue = field.normalizedArguments[argumentName]?.value
-                    val reference = variableAccumulator.accumulate(argumentDef, untangleNormalizedArgumentValue(normalizedValue))
+                    val reference = variableAccumulator.accumulate(fieldPath, argumentDef, untangleNormalizedArgumentValue(normalizedValue))
                     Argument(argumentName, reference)
                 } else {
                     null
