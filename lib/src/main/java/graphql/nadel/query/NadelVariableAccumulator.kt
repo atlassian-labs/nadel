@@ -45,14 +45,14 @@ internal class NadelVariableAccumulator {
 
             return path == other.path
                 && argumentName == other.argumentName
-                && type.structurallyEquals(other.type)
+                && structurallyEquals(type, other.type)
                 && value == other.value
         }
 
         override fun hashCode(): Int {
             var result = path.hashCode()
             result = 31 * result + argumentName.hashCode()
-            result = 31 * result + type.structuralHashCode()
+            result = 31 * result + structuralHashCode(type)
             result = 31 * result + value.hashCode()
             return result
         }

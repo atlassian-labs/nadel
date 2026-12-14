@@ -27,10 +27,10 @@ class NadelArgumentDefinition(
             return false
         }
 
-        return name == other.name && type.structurallyEquals(other.type)
+        return name == other.name && structurallyEquals(type, other.type)
     }
 
     override fun hashCode(): Int {
-        return 31 * name.hashCode() + type.structuralHashCode()
+        return 31 * name.hashCode() + structuralHashCode(type)
     }
 }

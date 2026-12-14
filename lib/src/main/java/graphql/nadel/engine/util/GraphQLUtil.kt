@@ -351,31 +351,31 @@ fun deepClone(
     }
 }
 
-internal fun GraphQLType.structurallyEquals(other: GraphQLType): Boolean {
-    if (this === other) {
+internal fun structurallyEquals(first: GraphQLType, second: GraphQLType): Boolean {
+    if (first === second) {
         return true
     }
 
-    return whenType(
+    return first.whenType(
         listType = {
-            other is GraphQLList && it.wrappedType.structurallyEquals(other.wrappedType)
+            second is GraphQLList && structurallyEquals(it.wrappedType, second.wrappedType)
         },
         nonNull = {
-            other is GraphQLNonNull && it.wrappedType.structurallyEquals(other.wrappedType)
+            second is GraphQLNonNull && structurallyEquals(it.wrappedType, second.wrappedType)
         },
         unmodifiedType = {
-            other is GraphQLUnmodifiedType && it.name == other.name
+            second is GraphQLUnmodifiedType && it.name == second.name
         },
     )
 }
 
-internal fun GraphQLType.structuralHashCode(): Int {
-    return whenType(
+internal fun structuralHashCode(type: GraphQLType): Int {
+    return type.whenType(
         listType = {
-            31 * it.wrappedType.structuralHashCode() + '['.code
+            31 * structuralHashCode(it.wrappedType) + '['.code
         },
         nonNull = {
-            31 * it.wrappedType.structuralHashCode() + '!'.code
+            31 * structuralHashCode(it.wrappedType) + '!'.code
         },
         unmodifiedType = {
             it.name.hashCode()
