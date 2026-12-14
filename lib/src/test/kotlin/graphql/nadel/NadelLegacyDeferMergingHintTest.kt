@@ -5,7 +5,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
-@Deprecated("Legacy defer compatibility coverage")
 class NadelLegacyDeferMergingHintTest {
     @Test
     fun `legacy defer merging is disabled by default`() {

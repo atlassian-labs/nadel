@@ -180,7 +180,6 @@ class NadelOperationCacheTest {
         assertEquals(listOf(0, 2), caches.map { it.misses.get() })
     }
 
-    @Deprecated("Legacy defer compatibility coverage")
     @Test
     fun `legacy defer merging has separate cache entries`() = runTest {
         // Given

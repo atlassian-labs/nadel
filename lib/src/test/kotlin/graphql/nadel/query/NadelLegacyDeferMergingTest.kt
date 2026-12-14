@@ -14,7 +14,6 @@ import org.junit.jupiter.api.TestFactory
 import java.util.Locale
 import kotlin.test.assertEquals
 
-@Deprecated("Legacy defer compatibility coverage")
 class NadelLegacyDeferMergingTest {
     private val schema = SchemaGenerator.createdMockedSchema(
         """
