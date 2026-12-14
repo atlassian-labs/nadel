@@ -1266,6 +1266,7 @@ class NadelOperationTest {
             include = include,
             deferredExecutions = deferredExecutions,
             level = level,
+            deferredExecutionConditions = emptyMap(),
         )
     }
 

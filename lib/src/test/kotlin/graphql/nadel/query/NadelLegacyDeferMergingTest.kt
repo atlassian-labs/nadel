@@ -14,6 +14,7 @@ import org.junit.jupiter.api.TestFactory
 import java.util.Locale
 import kotlin.test.assertEquals
 
+@Deprecated("Legacy defer compatibility coverage")
 class NadelLegacyDeferMergingTest {
     private val schema = SchemaGenerator.createdMockedSchema(
         """
@@ -76,26 +77,97 @@ class NadelLegacyDeferMergingTest {
         data class TestCase(
             val name: String,
             val query: String,
-            val variables: List<JsonMap> = listOf(emptyMap()),
+            val variables: List<JsonMap>,
         )
+
+        fun execute(testCase: TestCase) {
+            // Given
+            val document = Parser.parse(testCase.query)
+            assertEquals(emptyList(), Validator().validateDocument(schema, document, Locale.ROOT))
+            val operation = NadelOperationFactory(
+                schema = schema,
+                document = document,
+                operationName = null,
+                maxFieldCount = 100,
+                maxDepthCount = 10,
+                deferSupport = true,
+                cache = null,
+                legacyDeferMerging = true,
+            ).create()
+            val options = ExecutableNormalizedOperationFactory.Options.defaultOptions().deferSupport(true)
+            val expected = testCase.variables.map { variables ->
+                ExecutableNormalizedOperationFactory.createExecutableNormalizedOperationWithRawVariables(
+                    schema,
+                    document,
+                    null,
+                    RawVariables.of(variables),
+                    options,
+                ).topLevelFields.map(::snapshot)
+            }
+
+            // When
+            val actual = testCase.variables.map { variables ->
+                operation.makeLegacyExecutable(variables, GraphQLContext.getDefault(), Locale.ROOT)
+                    .topLevelFields.map(::snapshot)
+            }
+
+            // Then
+            assertEquals(expected, actual)
+        }
 
         val booleanValues = listOf(true, false, true)
         val combinations = listOf(true, false).flatMap { first ->
             listOf(true, false).map { second -> mapOf<String, Any?>("first" to first, "second" to second) }
         }
         return listOf(
-            TestCase("eager and deferred", "{ me { name } ... @defer(label: \"A\") { me { id } } }"),
-            TestCase("multiple groups", "{ ... @defer(label: \"A\") { me { id } } ... @defer(label: \"B\") { me { name } } }"),
-            TestCase("unlabelled groups", "{ ... @defer { me { id } } ... @defer { me { name } } }"),
-            TestCase("eager and multiple groups", "{ me { email } ... @defer(label: \"A\") { me { id } } ... @defer(label: \"B\") { me { name } } }"),
-            TestCase("disjoint fields", "{ ... @defer(label: \"A\") { me { id } } ... @defer(label: \"B\") { jira { id } } }"),
-            TestCase("different aliases", "{ ... @defer(label: \"A\") { first: me { id } } ... @defer(label: \"B\") { second: me { name } } }"),
-            TestCase("same alias", "{ person: me { name } ... @defer(label: \"A\") { person: me { id } } }"),
-            TestCase("nested fields", "{ me { profile { name } ... @defer(label: \"A\") { profile { id } } } }"),
-            TestCase("abstract return type", "{ node { name } ... @defer(label: \"A\") { node { id } } }"),
             TestCase(
-                "conditional deferred occurrence",
-                """
+                name = "eager and deferred",
+                query = "{ me { name } ... @defer(label: \"A\") { me { id } } }",
+                variables = listOf(emptyMap()),
+            ),
+            TestCase(
+                name = "multiple groups",
+                query = "{ ... @defer(label: \"A\") { me { id } } ... @defer(label: \"B\") { me { name } } }",
+                variables = listOf(emptyMap()),
+            ),
+            TestCase(
+                name = "unlabelled groups",
+                query = "{ ... @defer { me { id } } ... @defer { me { name } } }",
+                variables = listOf(emptyMap()),
+            ),
+            TestCase(
+                name = "eager and multiple groups",
+                query = "{ me { email } ... @defer(label: \"A\") { me { id } } ... @defer(label: \"B\") { me { name } } }",
+                variables = listOf(emptyMap()),
+            ),
+            TestCase(
+                name = "disjoint fields",
+                query = "{ ... @defer(label: \"A\") { me { id } } ... @defer(label: \"B\") { jira { id } } }",
+                variables = listOf(emptyMap()),
+            ),
+            TestCase(
+                name = "different aliases",
+                query = "{ ... @defer(label: \"A\") { first: me { id } } ... @defer(label: \"B\") { second: me { name } } }",
+                variables = listOf(emptyMap()),
+            ),
+            TestCase(
+                name = "same alias",
+                query = "{ person: me { name } ... @defer(label: \"A\") { person: me { id } } }",
+                variables = listOf(emptyMap()),
+            ),
+            TestCase(
+                name = "nested fields",
+                query = "{ me { profile { name } ... @defer(label: \"A\") { profile { id } } } }",
+                variables = listOf(emptyMap()),
+            ),
+            TestCase(
+                name = "abstract return type",
+                query = "{ node { name } ... @defer(label: \"A\") { node { id } } }",
+                variables = listOf(emptyMap()),
+            ),
+            TestCase(
+                name = "conditional deferred occurrence",
+                query = """
                     query(${'$'}first: Boolean!, ${'$'}second: Boolean!) {
                         me { name }
                         ... @defer(label: "A") {
@@ -103,21 +175,21 @@ class NadelLegacyDeferMergingTest {
                         }
                     }
                 """.trimIndent(),
-                combinations,
+                variables = combinations,
             ),
             TestCase(
-                "conditional eager occurrence",
-                """
+                name = "conditional eager occurrence",
+                query = """
                     query(${'$'}enabled: Boolean!) {
                         me @include(if: ${'$'}enabled) { name }
                         ... @defer(label: "A") { me { id } }
                     }
                 """.trimIndent(),
-                booleanValues.map { mapOf("enabled" to it) },
+                variables = booleanValues.map { mapOf("enabled" to it) },
             ),
             TestCase(
-                "conditional fragment",
-                """
+                name = "conditional fragment",
+                query = """
                     query(${'$'}enabled: Boolean!) {
                         me { name }
                         ... @include(if: ${'$'}enabled) {
@@ -125,32 +197,32 @@ class NadelLegacyDeferMergingTest {
                         }
                     }
                 """.trimIndent(),
-                booleanValues.map { mapOf("enabled" to it) },
+                variables = booleanValues.map { mapOf("enabled" to it) },
             ),
             TestCase(
-                "conditional group memberships",
-                """
+                name = "conditional group memberships",
+                query = """
                     query(${'$'}first: Boolean!, ${'$'}second: Boolean!) {
                         me { email }
                         ... @defer(label: "A") { me @include(if: ${'$'}first) { id } }
                         ... @defer(label: "B") { me @include(if: ${'$'}second) { name } }
                     }
                 """.trimIndent(),
-                combinations,
+                variables = combinations,
             ),
             TestCase(
-                "conditional defer",
-                """
+                name = "conditional defer",
+                query = """
                     query(${'$'}enabled: Boolean!) {
                         me { name }
                         ... @defer(if: ${'$'}enabled, label: "A") { me { id } }
                     }
                 """.trimIndent(),
-                booleanValues.map { mapOf("enabled" to it) },
+                variables = booleanValues.map { mapOf("enabled" to it) },
             ),
             TestCase(
-                "nested conditional defer",
-                """
+                name = "nested conditional defer",
+                query = """
                     query(${'$'}enabled: Boolean!) {
                         ... @defer(label: "A") {
                             me { name }
@@ -158,42 +230,11 @@ class NadelLegacyDeferMergingTest {
                         }
                     }
                 """.trimIndent(),
-                booleanValues.map { mapOf("enabled" to it) },
+                variables = booleanValues.map { mapOf("enabled" to it) },
             ),
         ).map { testCase ->
             DynamicTest.dynamicTest(testCase.name) {
-                // Given
-                val document = Parser.parse(testCase.query)
-                assertEquals(emptyList(), Validator().validateDocument(schema, document, Locale.ROOT))
-                val operation = NadelOperationFactory(
-                    schema = schema,
-                    document = document,
-                    operationName = null,
-                    maxFieldCount = 100,
-                    maxDepthCount = 10,
-                    deferSupport = true,
-                    cache = null,
-                    legacyDeferMerging = true,
-                ).create()
-                val options = ExecutableNormalizedOperationFactory.Options.defaultOptions().deferSupport(true)
-                val expected = testCase.variables.map { variables ->
-                    ExecutableNormalizedOperationFactory.createExecutableNormalizedOperationWithRawVariables(
-                        schema,
-                        document,
-                        null,
-                        RawVariables.of(variables),
-                        options,
-                    ).topLevelFields.map(::snapshot)
-                }
-
-                // When
-                val actual = testCase.variables.map { variables ->
-                    operation.makeLegacyExecutable(variables, GraphQLContext.getDefault(), Locale.ROOT)
-                        .topLevelFields.map(::snapshot)
-                }
-
-                // Then
-                assertEquals(expected, actual)
+                execute(testCase)
             }
         }
     }

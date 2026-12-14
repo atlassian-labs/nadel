@@ -432,6 +432,7 @@ class NadelFieldMergeKeyTest {
             include = NadelIncludeDependsOn.True,
             deferredExecutions = emptySet(),
             level = 2,
+            deferredExecutionConditions = emptyMap(),
         )
     }
 
@@ -463,6 +464,7 @@ class NadelFieldMergeKeyTest {
             include = NadelIncludeDependsOn.True,
             deferredExecutions = emptySet(),
             level = level,
+            deferredExecutionConditions = emptyMap(),
         )
     }
 }

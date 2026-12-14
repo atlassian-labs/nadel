@@ -36,6 +36,7 @@ class NadelOperationFactory(
     private val maxDepthCount: Int,
     private val deferSupport: Boolean,
     cache: NadelOperationFactoryCache?,
+    @Deprecated("Legacy defer compatibility only")
     private val legacyDeferMerging: Boolean,
 ) {
     private val operationDefinition = document.getOperationDefinitionOrNull(operationName) ?: throw UnknownOperationException(operationName)
@@ -263,12 +264,7 @@ class NadelOperationFactory(
         }
 
         val deferredExecutionConditions = if (legacyDeferMerging) {
-            val conditions = linkedMapOf<NadelDeferExecution, NadelIncludeDependsOn>()
-            for (selectedField in selectedFieldGroup) {
-                val execution = selectedField.deferExecution ?: continue
-                conditions.merge(execution, selectedField.includeDependsOn) { first, second -> first.or(second) }
-            }
-            conditions
+            makeLegacyDeferredExecutionConditions(selectedFieldGroup)
         } else {
             emptyMap()
         }
@@ -326,6 +322,18 @@ class NadelOperationFactory(
                 state.fieldDirectives[field] = directives
             }
         }
+    }
+
+    @Deprecated("Legacy defer compatibility only")
+    private fun makeLegacyDeferredExecutionConditions(
+        selectedFieldGroup: List<SelectedField>,
+    ): Map<NadelDeferExecution, NadelIncludeDependsOn> {
+        val conditions = linkedMapOf<NadelDeferExecution, NadelIncludeDependsOn>()
+        for (selectedField in selectedFieldGroup) {
+            val execution = selectedField.deferExecution ?: continue
+            conditions.merge(execution, selectedField.includeDependsOn) { first, second -> first.or(second) }
+        }
+        return conditions
     }
 
     private fun makeChildren(

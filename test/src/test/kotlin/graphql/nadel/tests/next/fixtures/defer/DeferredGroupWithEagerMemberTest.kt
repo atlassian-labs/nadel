@@ -8,6 +8,7 @@ import graphql.nadel.tests.next.NadelIntegrationTest
  * [DeferredGroupWithEagerMemberLegacyFactoryTest], and
  * [DeferredGroupWithEagerMemberNewFactoryLegacyBehaviorTest].
  */
+@Deprecated("Legacy defer compatibility coverage")
 abstract class DeferredGroupWithEagerMemberTest : NadelIntegrationTest(
     query = """
         query DeferredGroupWithEagerMember {

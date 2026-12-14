@@ -20,7 +20,8 @@ data class NadelField(
     val include: NadelIncludeDependsOn,
     val deferredExecutions: Set<NadelDeferExecution>,
     val level: Int,
-    private val deferredExecutionConditions: Map<NadelDeferExecution, NadelIncludeDependsOn> = emptyMap(),
+    @Deprecated("Legacy defer compatibility only")
+    private val deferredExecutionConditions: Map<NadelDeferExecution, NadelIncludeDependsOn>,
 ) {
     internal val mergeHashCode = calculateMergeHashCode()
 
@@ -192,6 +193,7 @@ data class NadelField(
                 include = NadelIncludeDependsOn.True,
                 deferredExecutions = emptySet(),
                 level = level,
+                deferredExecutionConditions = emptyMap(),
             )
         }
     }

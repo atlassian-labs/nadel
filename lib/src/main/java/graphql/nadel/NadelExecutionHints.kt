@@ -31,7 +31,9 @@ data class NadelExecutionHints(
     val batchNamespacedRootFields: NadelBatchNamespacedRootFieldsHint,
     val leaveServiceResultAloneHint : NadelLeaveServiceResultAloneHint,
     val namespacedSubscriptionTypename: NadelNamespacedSubscriptionTypenameHint,
-    val legacyDeferMerging: NadelLegacyDeferMergingHint = NadelLegacyDeferMergingHint { false },
+    @Deprecated("Legacy defer compatibility only")
+    @get:Deprecated("Legacy defer compatibility only")
+    val legacyDeferMerging: NadelLegacyDeferMergingHint,
 ) {
     /**
      * Returns a builder with the same field values as this object.
@@ -58,6 +60,7 @@ data class NadelExecutionHints(
         private var batchNamespacedRootFields = NadelBatchNamespacedRootFieldsHint { false }
         private var leaveServiceResultAloneHint = NadelLeaveServiceResultAloneHint { false }
         private var namespacedSubscriptionTypename = NadelNamespacedSubscriptionTypenameHint { false }
+        @Deprecated("Legacy defer compatibility only")
         private var legacyDeferMerging = NadelLegacyDeferMergingHint { false }
 
         constructor()
@@ -150,6 +153,7 @@ data class NadelExecutionHints(
             return this
         }
 
+        @Deprecated("Legacy defer compatibility only")
         fun legacyDeferMerging(flag: NadelLegacyDeferMergingHint): Builder {
             legacyDeferMerging = flag
             return this
