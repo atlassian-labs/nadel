@@ -44,9 +44,13 @@ internal data class NadelFieldSignatureKey(
         ): NadelFieldSignatureKey {
             val fieldName = field.name
             val fieldDef = schema.getField(objectTypeCondition, fieldName)!!
-            val arguments = field.arguments.associate {
-                val argDef = fieldDef.getArgument(it.name)!!
-                it.name to NadelArgument.from(it, argDef, variableDefinitions)
+            val arguments = if (field.arguments.isEmpty()) {
+                emptyMap()
+            } else {
+                field.arguments.associate {
+                    val argDef = fieldDef.getArgument(it.name)!!
+                    it.name to NadelArgument.from(it, argDef, variableDefinitions)
+                }
             }
 
             return NadelFieldSignatureKey(
