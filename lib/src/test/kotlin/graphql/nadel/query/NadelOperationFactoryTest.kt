@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import java.math.BigInteger
 import java.util.Locale
+import java.util.function.Function
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertNotNull
@@ -29,6 +30,64 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class NadelOperationFactoryTest {
+    @TestFactory
+    fun `sibling fields resolve their shared type conditions once`(): List<DynamicTest> {
+        return listOf(false, true).map { legacyDeferMerging ->
+            DynamicTest.dynamicTest("legacyDeferMerging=$legacyDeferMerging") {
+                // Given
+                val schema = SchemaGenerator.createdMockedSchema(
+                    """
+                        type Query { items: [Item!]! }
+                        interface Item { id: ID!, name: String }
+                        type A implements Item { id: ID!, name: String }
+                        type B implements Item { id: ID!, name: String }
+                        type C implements Item { id: ID!, name: String }
+                    """.trimIndent(),
+                )
+                var conditionLookups = 0
+                val cacheFactory = object : NadelOperationFactoryCache.Factory by NadelOperationFactoryLocalCache {
+                    override fun <K : Any, V : Any> createObjectTypeConditionsCache(): MutableMap<K, V> {
+                        return object : HashMap<K, V>() {
+                            override fun computeIfAbsent(key: K, mappingFunction: Function<in K, out V>): V {
+                                conditionLookups++
+                                return super.computeIfAbsent(key, mappingFunction)
+                            }
+                        }
+                    }
+                }
+                val cache = NadelOperationFactoryCache(cacheFactory)
+                val factory = NadelOperationFactory(
+                    schema = schema,
+                    document = Parser.parse(
+                        """
+                            {
+                                items {
+                                    id
+                                    name
+                                    otherId: id
+                                }
+                            }
+                        """.trimIndent(),
+                    ),
+                    operationName = null,
+                    maxFieldCount = 100,
+                    maxDepthCount = 10,
+                    deferSupport = true,
+                    cache = cache,
+                    legacyDeferMerging = legacyDeferMerging,
+                )
+
+                // When
+                val children = factory.create().topLevelFields.single().children.values.flatten()
+
+                // Then
+                assertEquals(2, conditionLookups)
+                assertEquals(listOf("id", "name", "otherId"), children.map { it.resultKey })
+                assertEquals(List(3) { setOf("A", "B", "C") }, children.map { it.objectTypeNames })
+            }
+        }
+    }
+
     @TestFactory
     fun `operation names come from the selected definition`(): List<DynamicTest> {
         data class TestCase(
