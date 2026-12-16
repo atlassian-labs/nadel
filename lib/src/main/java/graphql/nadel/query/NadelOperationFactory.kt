@@ -188,9 +188,9 @@ class NadelOperationFactory(
     private fun groupSelectedFieldsBySignature(
         selectionSets: Sequence<ChildSelectionSet>,
     ): Map<NadelFieldSignatureKey, List<SelectedField>> {
+        val selectedFieldsBySignature = LinkedHashMap<NadelFieldSignatureKey, MutableList<SelectedField>>()
         val deferExecutionFactory = NadelDeferExecutionFactory(variablesDefinitions)
 
-        val selectedFieldsBySignature = LinkedHashMap<NadelFieldSignatureKey, MutableList<SelectedField>>()
         for (selectionSet in selectionSets) {
             forEachSelectedField(
                 typeConditions = listOf(selectionSet.typeCondition),
@@ -209,7 +209,7 @@ class NadelOperationFactory(
                             variableDefinitions = variablesDefinitions,
                             deferExecution = if (legacyDeferMerging) null else expandedField.deferExecution,
                         )
-                        selectedFieldsBySignature.getOrPut(signatureKey) { ArrayList() }.add(expandedField)
+                        selectedFieldsBySignature.getOrPut(signatureKey, ::ArrayList).add(expandedField)
                     }
                 }
             }
