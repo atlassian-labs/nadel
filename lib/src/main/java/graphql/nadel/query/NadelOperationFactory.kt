@@ -383,14 +383,15 @@ class NadelOperationFactory(
         deferExecutionFactory: NadelDeferExecutionFactory,
         onField: (SelectedField, List<GraphQLObjectType>) -> Unit,
     ) {
-        var objectTypeConditions: List<GraphQLObjectType>? = null
+        var _memoizeObjectTypeCondition: List<GraphQLObjectType>? = null // Reuse between different field selections
+
         for (selection in selections) {
             val selectionIncludeCondition = includeDependsOn.and(getIncludeDependsOn(selection))
 
             selection.whenSelection(
                 field = { field ->
-                    val resolvedObjectTypeConditions = objectTypeConditions ?: getObjectTypeConditions(typeConditions)
-                        .also { objectTypeConditions = it }
+                    val objectTypeConditions = _memoizeObjectTypeCondition ?: getObjectTypeConditions(typeConditions)
+                        .also { _memoizeObjectTypeCondition = it }
                     onField(
                         SelectedField(
                             field = field,
@@ -398,7 +399,7 @@ class NadelOperationFactory(
                             includeDependsOn = selectionIncludeCondition,
                             deferExecution = deferExecution,
                         ),
-                        resolvedObjectTypeConditions,
+                        objectTypeConditions,
                     )
                 },
                 fragmentSpread = { fragmentSpread ->
