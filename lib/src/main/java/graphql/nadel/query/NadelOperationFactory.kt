@@ -111,6 +111,17 @@ class NadelOperationFactory(
         }
     }
 
+    /**
+     * Visiting the same [FragmentDefinition] again with the same context only yields duplicate [SelectedField]s.
+     */
+    private data class FragmentVisit(
+        val fragmentDefinition: FragmentDefinition,
+        val typeConditions: List<GraphQLUnmodifiedType>,
+        val originalTypeConditions: List<GraphQLUnmodifiedType>,
+        val includeDependsOn: NadelIncludeDependsOn,
+        val deferExecution: NadelDeferExecution?,
+    )
+
     fun create(): NadelOperation {
         // Though maybe these should throw instead, or this should be a result object
         val selectionSets = sequenceOf(
@@ -190,9 +201,15 @@ class NadelOperationFactory(
     ): Map<NadelFieldSignatureKey, List<SelectedField>> {
         val selectedFieldsBySignature = LinkedHashMap<NadelFieldSignatureKey, MutableList<SelectedField>>()
         val deferExecutionFactory = NadelDeferExecutionFactory(variablesDefinitions)
+        val visitedSelectionSets = HashSet<ChildSelectionSet>()
+        val visitedFragments = HashSet<FragmentVisit>()
 
         for (selectionSet in selectionSets) {
+            if (!visitedSelectionSets.add(selectionSet)) {
+                continue
+            }
             forEachSelectedField(
+                visitedFragments = visitedFragments,
                 typeConditions = listOf(selectionSet.typeCondition),
                 originalTypeConditions = listOf(selectionSet.originalTypeCondition),
                 selections = selectionSet.selections,
@@ -375,6 +392,7 @@ class NadelOperationFactory(
      * alongside the object types its type conditions resolve to.
      */
     private fun forEachSelectedField(
+        visitedFragments: MutableSet<FragmentVisit>,
         typeConditions: List<GraphQLUnmodifiedType>,
         originalTypeConditions: List<GraphQLUnmodifiedType>,
         selections: List<Selection<*>>,
@@ -409,7 +427,19 @@ class NadelOperationFactory(
                     val originalTypeConditions = originalTypeConditions + fragmentTypeCondition
                     val deferExecution = fragmentSpread.getDeferExecutionOrNull(typeConditions, deferExecution, deferExecutionFactory) ?: deferExecution
 
+                    val fragmentVisit = FragmentVisit(
+                        fragmentDefinition = fragmentDefinition,
+                        typeConditions = typeConditions,
+                        originalTypeConditions = originalTypeConditions,
+                        includeDependsOn = selectionIncludeCondition,
+                        deferExecution = deferExecution,
+                    )
+                    if (!visitedFragments.add(fragmentVisit)) {
+                        return@whenSelection
+                    }
+
                     forEachSelectedField(
+                        visitedFragments = visitedFragments,
                         typeConditions = typeConditions,
                         originalTypeConditions = originalTypeConditions,
                         selections = fragmentDefinition.selectionSet.selections,
@@ -430,6 +460,7 @@ class NadelOperationFactory(
                     val deferExecution = inlineFragment.getDeferExecutionOrNull(typeConditions, deferExecution, deferExecutionFactory) ?: deferExecution
 
                     forEachSelectedField(
+                        visitedFragments = visitedFragments,
                         typeConditions = typeConditions,
                         originalTypeConditions = originalTypeConditions,
                         selections = inlineFragment.selectionSet.selections,
@@ -576,6 +607,9 @@ class NadelOperationFactory(
     }
 
     private fun getIncludeDependsOn(selection: Selection<*>): NadelIncludeDependsOn {
+        if ((selection as DirectivesContainer<*>).directives.isEmpty()) {
+            return NadelIncludeDependsOn.True
+        }
         return getIncludeDependsOn(variablesDefinitions, selection)
     }
 }
