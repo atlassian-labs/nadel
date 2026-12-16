@@ -112,7 +112,8 @@ class NadelOperationFactory(
     }
 
     /**
-     * Visiting the same [FragmentDefinition] again with the same context only yields duplicate [SelectedField]s.
+     * Used to keep track of which [FragmentDefinition]s have already been visited with a given context.
+     * Visiting them again would only yield duplicate [SelectedField]s.
      */
     private data class FragmentVisit(
         val fragmentDefinition: FragmentDefinition,
