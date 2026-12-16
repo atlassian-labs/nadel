@@ -56,10 +56,10 @@ class NadelOperationFactory(
         }
 
     /**
-     * Used to pass around a [Selection] with a [NadelIncludeDependsOn] in cases where the depends on needs to be inherited.
+     * Used to pass around sibling [Selection]s with a [NadelIncludeDependsOn] in cases where the depends on needs to be inherited.
      */
-    private data class ChildSelection(
-        val selection: Selection<*>,
+    private data class ChildSelectionSet(
+        val selections: List<Selection<*>>,
         val typeCondition: GraphQLUnmodifiedType,
         val originalTypeCondition: GraphQLUnmodifiedType,
         val includeDependsOn: NadelIncludeDependsOn,
@@ -97,7 +97,6 @@ class NadelOperationFactory(
      */
     private data class SelectedField(
         val field: Field,
-        val typeConditions: List<GraphQLUnmodifiedType>,
         val originalTypeConditions: List<GraphQLUnmodifiedType>,
         val includeDependsOn: NadelIncludeDependsOn,
         val deferExecution: NadelDeferExecution?,
@@ -112,18 +111,29 @@ class NadelOperationFactory(
         }
     }
 
+    /**
+     * Used to keep track of which [FragmentDefinition]s have already been visited with a given context.
+     * Visiting them again would only yield duplicate [SelectedField]s.
+     */
+    private data class FragmentVisit(
+        val fragmentDefinition: FragmentDefinition,
+        val typeConditions: List<GraphQLUnmodifiedType>,
+        val originalTypeConditions: List<GraphQLUnmodifiedType>,
+        val includeDependsOn: NadelIncludeDependsOn,
+        val deferExecution: NadelDeferExecution?,
+    )
+
     fun create(): NadelOperation {
         // Though maybe these should throw instead, or this should be a result object
-        val selections = operationDefinition.selectionSet.selections.asSequence()
-            .map {
-                ChildSelection(it, operationType, operationType, NadelIncludeDependsOn.True)
-            }
+        val selectionSets = sequenceOf(
+            ChildSelectionSet(operationDefinition.selectionSet.selections, operationType, operationType, NadelIncludeDependsOn.True),
+        )
 
         val state = ParseState()
         val topLevelFields = makeFields(
             state = state,
             depth = 1,
-            selections = selections,
+            selectionSets = selectionSets,
         ).toList()
 
         // Exclude fields replaced during merging so the cached operation does not retain discarded subtrees
@@ -150,48 +160,13 @@ class NadelOperationFactory(
     private fun makeFields(
         state: ParseState,
         depth: Int,
-        selections: Sequence<ChildSelection>,
+        selectionSets: Sequence<ChildSelectionSet>,
     ): Sequence<NadelField> {
         if (depth > maxDepthCount) {
             throw NadelParseOperationMaxDepthExceededException(maxDepthCount)
         }
 
-        val deferExecutionFactory = NadelDeferExecutionFactory(variablesDefinitions)
-
-        val selectedFieldsByMergeKey = selections
-            .flatMap { selection ->
-                getSelectedFields(
-                    typeCondition = selection.typeCondition,
-                    originalTypeCondition = selection.originalTypeCondition,
-                    selection = selection.selection,
-                    includeDependsOn = selection.includeDependsOn,
-                    deferExecution = null,
-                    deferExecutionFactory = deferExecutionFactory,
-                )
-            }
-            .flatMap { selectedField ->
-                getFieldsWithDeferFallbacks(selectedField)
-            }
-            .flatMap { selectedField ->
-                getObjectTypeConditions(selectedField.typeConditions)
-                    .asSequence()
-                    .map { objectTypeCondition ->
-                        val signatureKey = NadelFieldSignatureKey.from(
-                            schema = schema,
-                            objectTypeCondition = objectTypeCondition,
-                            field = selectedField.field,
-                            variableDefinitions = variablesDefinitions,
-                            deferExecution = if (legacyDeferMerging) null else selectedField.deferExecution,
-                        )
-                        signatureKey to selectedField
-                    }
-            }
-            .groupBy(
-                keySelector = { (mergeKey) -> mergeKey },
-                valueTransform = { (_, selectedField) -> selectedField },
-            )
-
-        return selectedFieldsByMergeKey
+        return groupSelectedFieldsBySignature(selectionSets)
             .asSequence()
             .map { (mergeKey, selectedFieldGroup) ->
                 makeMergedField(
@@ -220,6 +195,45 @@ class NadelOperationFactory(
                         }
                 }
             }
+    }
+
+    private fun groupSelectedFieldsBySignature(
+        selectionSets: Sequence<ChildSelectionSet>,
+    ): Map<NadelFieldSignatureKey, List<SelectedField>> {
+        val selectedFieldsBySignature = LinkedHashMap<NadelFieldSignatureKey, MutableList<SelectedField>>()
+        val deferExecutionFactory = NadelDeferExecutionFactory(variablesDefinitions)
+        val visitedSelectionSets = HashSet<ChildSelectionSet>()
+        val visitedFragments = HashSet<FragmentVisit>()
+
+        for (selectionSet in selectionSets) {
+            if (!visitedSelectionSets.add(selectionSet)) {
+                continue
+            }
+            forEachSelectedField(
+                visitedFragments = visitedFragments,
+                typeConditions = listOf(selectionSet.typeCondition),
+                originalTypeConditions = listOf(selectionSet.originalTypeCondition),
+                selections = selectionSet.selections,
+                includeDependsOn = selectionSet.includeDependsOn,
+                deferExecution = null,
+                deferExecutionFactory = deferExecutionFactory,
+            ) { selectedField, objectTypeConditions ->
+                for (expandedField in getFieldsWithDeferFallbacks(selectedField)) {
+                    for (objectTypeCondition in objectTypeConditions) {
+                        val signatureKey = NadelFieldSignatureKey.from(
+                            schema = schema,
+                            objectTypeCondition = objectTypeCondition,
+                            field = expandedField.field,
+                            variableDefinitions = variablesDefinitions,
+                            deferExecution = if (legacyDeferMerging) null else expandedField.deferExecution,
+                        )
+                        selectedFieldsBySignature.getOrPut(signatureKey, ::ArrayList).add(expandedField)
+                    }
+                }
+            }
+        }
+
+        return selectedFieldsBySignature
     }
 
     private fun getFieldsWithDeferFallbacks(
@@ -348,9 +362,9 @@ class NadelOperationFactory(
         return makeFields(
             state = state,
             depth = depth + 1,
-            selections = selectedFieldGroup
+            selectionSets = selectedFieldGroup
                 .asSequence()
-                .flatMap { selectedField ->
+                .map { selectedField ->
                     val parentConditions = selectedField.includeDependsOn
 
                     val originalOutputType = schema.getField(
@@ -360,15 +374,12 @@ class NadelOperationFactory(
                         .type
                         .unwrapAll()
 
-                    selectedField.field.selectionSet.selections.asSequence()
-                        .map { childSelection ->
-                            ChildSelection(
-                                selection = childSelection,
-                                typeCondition = outputType,
-                                originalTypeCondition = originalOutputType,
-                                includeDependsOn = parentConditions,
-                            )
-                        }
+                    ChildSelectionSet(
+                        selections = selectedField.field.selectionSet.selections,
+                        typeCondition = outputType,
+                        originalTypeCondition = originalOutputType,
+                        includeDependsOn = parentConditions,
+                    )
                 },
         )
             .groupByTo(
@@ -377,93 +388,91 @@ class NadelOperationFactory(
             )
     }
 
-    private fun getSelectedFields(
-        typeCondition: GraphQLUnmodifiedType,
-        originalTypeCondition: GraphQLUnmodifiedType,
-        selection: Selection<*>,
-        includeDependsOn: NadelIncludeDependsOn,
-        deferExecution: NadelDeferExecution?,
-        deferExecutionFactory: NadelDeferExecutionFactory,
-    ): Sequence<SelectedField> {
-        return getSelectedFields(
-            typeConditions = listOf(typeCondition),
-            originalTypeConditions = listOf(originalTypeCondition),
-            selection = selection,
-            includeDependsOn = includeDependsOn,
-            deferExecution = deferExecution,
-            deferExecutionFactory = deferExecutionFactory,
-        )
-    }
-
     /**
-     * Gets all the fields as [SelectedField]
+     * Visits every [Field] in [selections] as a [SelectedField], flattening fragments,
+     * alongside the object types its type conditions resolve to.
      */
-    private fun getSelectedFields(
+    private fun forEachSelectedField(
+        visitedFragments: MutableSet<FragmentVisit>,
         typeConditions: List<GraphQLUnmodifiedType>,
         originalTypeConditions: List<GraphQLUnmodifiedType>,
-        selection: Selection<*>,
+        selections: List<Selection<*>>,
         includeDependsOn: NadelIncludeDependsOn,
         deferExecution: NadelDeferExecution?,
         deferExecutionFactory: NadelDeferExecutionFactory,
-    ): Sequence<SelectedField> {
-        val selectionIncludeCondition = includeDependsOn.and(getIncludeDependsOn(selection))
+        onField: (SelectedField, List<GraphQLObjectType>) -> Unit,
+    ) {
+        var _memoizeObjectTypeCondition: List<GraphQLObjectType>? = null // Reuse between different field selections
 
-        return selection.whenSelection(
-            field = { field ->
-                sequenceOf(
-                    SelectedField(
-                        field = field,
+        for (selection in selections) {
+            val selectionIncludeCondition = includeDependsOn.and(getIncludeDependsOn(selection))
+
+            selection.whenSelection(
+                field = { field ->
+                    val objectTypeConditions = _memoizeObjectTypeCondition ?: getObjectTypeConditions(typeConditions)
+                        .also { _memoizeObjectTypeCondition = it }
+                    onField(
+                        SelectedField(
+                            field = field,
+                            originalTypeConditions = originalTypeConditions,
+                            includeDependsOn = selectionIncludeCondition,
+                            deferExecution = deferExecution,
+                        ),
+                        objectTypeConditions,
+                    )
+                },
+                fragmentSpread = { fragmentSpread ->
+                    val fragmentDefinition = definitionsByName[fragmentSpread.name]?.single() as FragmentDefinition
+                    val fragmentTypeCondition = schema.getType(fragmentDefinition.typeCondition.name) as GraphQLUnmodifiedType
+                    val typeConditions = typeConditions + fragmentTypeCondition
+                    val originalTypeConditions = originalTypeConditions + fragmentTypeCondition
+                    val deferExecution = fragmentSpread.getDeferExecutionOrNull(typeConditions, deferExecution, deferExecutionFactory) ?: deferExecution
+
+                    val fragmentVisit = FragmentVisit(
+                        fragmentDefinition = fragmentDefinition,
                         typeConditions = typeConditions,
                         originalTypeConditions = originalTypeConditions,
                         includeDependsOn = selectionIncludeCondition,
                         deferExecution = deferExecution,
-                    ),
-                )
-            },
-            fragmentSpread = { fragmentSpread ->
-                val fragmentDefinition = definitionsByName[fragmentSpread.name]?.single() as FragmentDefinition
-                val fragmentTypeCondition = schema.getType(fragmentDefinition.typeCondition.name) as GraphQLUnmodifiedType
-                val typeConditions = typeConditions + fragmentTypeCondition
-                val originalTypeConditions = originalTypeConditions + fragmentTypeCondition
-                val deferExecution = fragmentSpread.getDeferExecutionOrNull(typeConditions, deferExecution, deferExecutionFactory) ?: deferExecution
-
-                fragmentDefinition.selectionSet.selections
-                    .asSequence()
-                    .flatMap { fragmentSelection ->
-                        getSelectedFields(
-                            typeConditions = typeConditions,
-                            originalTypeConditions = originalTypeConditions,
-                            selection = fragmentSelection,
-                            includeDependsOn = selectionIncludeCondition,
-                            deferExecution = deferExecution,
-                            deferExecutionFactory = deferExecutionFactory,
-                        )
-                    }
-            },
-            inlineFragment = { inlineFragment ->
-                val fragmentTypeCondition = inlineFragment.typeCondition
-                    ?.let { typeCondition ->
-                        schema.getType(typeCondition.name) as GraphQLUnmodifiedType
+                    )
+                    if (!visitedFragments.add(fragmentVisit)) {
+                        return@whenSelection
                     }
 
-                val typeConditions = if (fragmentTypeCondition == null) typeConditions else (typeConditions + fragmentTypeCondition)
-                val originalTypeConditions = if (fragmentTypeCondition == null) originalTypeConditions else (originalTypeConditions + fragmentTypeCondition)
-                val deferExecution = inlineFragment.getDeferExecutionOrNull(typeConditions, deferExecution, deferExecutionFactory) ?: deferExecution
+                    forEachSelectedField(
+                        visitedFragments = visitedFragments,
+                        typeConditions = typeConditions,
+                        originalTypeConditions = originalTypeConditions,
+                        selections = fragmentDefinition.selectionSet.selections,
+                        includeDependsOn = selectionIncludeCondition,
+                        deferExecution = deferExecution,
+                        deferExecutionFactory = deferExecutionFactory,
+                        onField = onField,
+                    )
+                },
+                inlineFragment = { inlineFragment ->
+                    val fragmentTypeCondition = inlineFragment.typeCondition
+                        ?.let { typeCondition ->
+                            schema.getType(typeCondition.name) as GraphQLUnmodifiedType
+                        }
 
-                inlineFragment.selectionSet.selections
-                    .asSequence()
-                    .flatMap { fragmentSelection ->
-                        getSelectedFields(
-                            typeConditions = typeConditions,
-                            originalTypeConditions = originalTypeConditions,
-                            selection = fragmentSelection,
-                            includeDependsOn = selectionIncludeCondition,
-                            deferExecution = deferExecution,
-                            deferExecutionFactory = deferExecutionFactory,
-                        )
-                    }
-            },
-        )
+                    val typeConditions = if (fragmentTypeCondition == null) typeConditions else (typeConditions + fragmentTypeCondition)
+                    val originalTypeConditions = if (fragmentTypeCondition == null) originalTypeConditions else (originalTypeConditions + fragmentTypeCondition)
+                    val deferExecution = inlineFragment.getDeferExecutionOrNull(typeConditions, deferExecution, deferExecutionFactory) ?: deferExecution
+
+                    forEachSelectedField(
+                        visitedFragments = visitedFragments,
+                        typeConditions = typeConditions,
+                        originalTypeConditions = originalTypeConditions,
+                        selections = inlineFragment.selectionSet.selections,
+                        includeDependsOn = selectionIncludeCondition,
+                        deferExecution = deferExecution,
+                        deferExecutionFactory = deferExecutionFactory,
+                        onField = onField,
+                    )
+                },
+            )
+        }
     }
 
     private fun getObjectTypeConditions(typeCondition: GraphQLUnmodifiedType): List<GraphQLObjectType> {
@@ -599,6 +608,9 @@ class NadelOperationFactory(
     }
 
     private fun getIncludeDependsOn(selection: Selection<*>): NadelIncludeDependsOn {
+        if ((selection as DirectivesContainer<*>).directives.isEmpty()) {
+            return NadelIncludeDependsOn.True
+        }
         return getIncludeDependsOn(variablesDefinitions, selection)
     }
 }
