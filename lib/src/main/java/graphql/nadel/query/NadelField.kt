@@ -3,6 +3,9 @@ package graphql.nadel.query
 import graphql.introspection.Introspection.TypeNameMetaFieldDef
 import graphql.language.VariableDefinition
 import graphql.nadel.engine.util.JsonMap
+import graphql.nadel.engine.util.fastFlatten
+import graphql.nadel.engine.util.fastForEach
+import graphql.nadel.engine.util.fastMapNotNull
 import graphql.nadel.query.argument.NadelArgument
 import graphql.normalized.ExecutableNormalizedField
 import graphql.schema.GraphQLSchema
@@ -42,9 +45,9 @@ data class NadelField(
             return null
         }
 
-        val children = children.values.asSequence().flatten().mapNotNull {
+        val children = children.values.fastFlatten().fastMapNotNull {
             it.makeLegacyExecutable(variables, onMaterialized)
-        }.toList().ifEmpty {
+        }.ifEmpty {
             if (children.isNotEmpty()) {
                 listOf(
                     makeTypeNameField(
@@ -85,7 +88,7 @@ data class NadelField(
             )
             .build()
             .also { self ->
-                self.children.forEach { child ->
+                self.children.fastForEach { child ->
                     child.replaceParent(self)
                 }
                 onMaterialized(this, self)

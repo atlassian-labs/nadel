@@ -11,6 +11,7 @@ import graphql.language.Directive
 import graphql.language.VariableDefinition
 import graphql.nadel.NadelOperationKind
 import graphql.nadel.engine.util.JsonMap
+import graphql.nadel.engine.util.fastMapNotNull
 import graphql.normalized.ExecutableNormalizedField
 import graphql.normalized.ExecutableNormalizedOperation
 import graphql.schema.GraphQLSchema
@@ -40,7 +41,7 @@ data class NadelOperation(
         val executableFieldDirectives = mutableMapOf<ExecutableNormalizedField, QueryDirectives>()
         var fieldCount = 0
         var depth = 0
-        val executableFields = topLevelFields.mapNotNull {
+        val executableFields = topLevelFields.fastMapNotNull {
             it.makeLegacyExecutable(variables) { field, executableField ->
                 fieldCount++
                 depth = maxOf(depth, executableField.level)

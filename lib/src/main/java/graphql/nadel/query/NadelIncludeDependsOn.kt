@@ -8,6 +8,7 @@ import graphql.language.Value
 import graphql.language.VariableDefinition
 import graphql.language.VariableReference
 import graphql.nadel.engine.util.JsonMap
+import graphql.nadel.engine.util.fastFold
 import graphql.nadel.engine.util.whenSelection
 import graphql.nadel.engine.util.whenValue
 import graphql.nadel.query.error.NadelMissingDirectiveVariableError
@@ -41,14 +42,14 @@ fun getIncludeDependsOn(
     )
 
     return if (skip.isNotEmpty()) {
-        skip.asSequence().mapNotNull {
-            NadelIncludeDependsOn.from(
-                value = it.getArgument("if").value,
-                truthy = truthy,
-                variableDefinitions = variableDefinitions,
+        skip.fastFold(NadelIncludeDependsOn.True as NadelIncludeDependsOn) { acc, directive ->
+            acc.and(
+                NadelIncludeDependsOn.from(
+                    value = directive.getArgument("if").value,
+                    truthy = truthy,
+                    variableDefinitions = variableDefinitions,
+                ),
             )
-        }.fold(NadelIncludeDependsOn.True as NadelIncludeDependsOn) { acc, next ->
-            acc.and(next)
         }
     } else {
         return NadelIncludeDependsOn.True
