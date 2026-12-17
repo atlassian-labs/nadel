@@ -14,16 +14,22 @@ import graphql.execution.instrumentation.InstrumentationState
 import graphql.incremental.DelayedIncrementalPartialResult
 import graphql.incremental.DelayedIncrementalPartialResultImpl
 import graphql.incremental.IncrementalPayload
+import graphql.introspection.Introspection.SchemaMetaFieldDef
+import graphql.introspection.Introspection.TypeMetaFieldDef
+import graphql.introspection.Introspection.TypeNameMetaFieldDef
 import graphql.language.ArrayValue
 import graphql.language.BooleanValue
 import graphql.language.Definition
 import graphql.language.Document
+import graphql.language.Field
 import graphql.language.EnumTypeExtensionDefinition
 import graphql.language.FloatValue
 import graphql.language.ImplementingTypeDefinition
 import graphql.language.InputObjectTypeExtensionDefinition
 import graphql.language.IntValue
 import graphql.language.InterfaceTypeExtensionDefinition
+import graphql.language.ListType
+import graphql.language.NonNullType
 import graphql.language.NamedNode
 import graphql.language.Node
 import graphql.language.NullValue
@@ -59,7 +65,9 @@ import graphql.schema.GraphQLCodeRegistry
 import graphql.schema.GraphQLFieldDefinition
 import graphql.schema.GraphQLFieldsContainer
 import graphql.schema.GraphQLInputType
+import graphql.schema.GraphQLList
 import graphql.schema.GraphQLNamedType
+import graphql.schema.GraphQLNonNull
 import graphql.schema.GraphQLObjectType
 import graphql.schema.GraphQLSchema
 import graphql.schema.GraphQLType
@@ -115,6 +123,25 @@ fun GraphQLSchema.getField(coordinates: FieldCoordinates): GraphQLFieldDefinitio
     return getType(coordinates.typeName)
         ?.let { it as? GraphQLFieldsContainer }
         ?.getField(coordinates.fieldName)
+}
+
+fun GraphQLSchema.getField(
+    parent: GraphQLFieldsContainer,
+    fieldName: String,
+): GraphQLFieldDefinition? {
+    return if (parent == queryType) {
+        when (fieldName) {
+            SchemaMetaFieldDef.name -> SchemaMetaFieldDef
+            TypeMetaFieldDef.name -> TypeMetaFieldDef
+            TypeNameMetaFieldDef.name -> TypeNameMetaFieldDef
+            else -> parent.getField(fieldName)
+        }
+    } else {
+        when (fieldName) {
+            TypeNameMetaFieldDef.name -> TypeNameMetaFieldDef
+            else -> parent.getField(fieldName)
+        }
+    }
 }
 
 fun GraphQLSchema.getOperationType(kind: NadelOperationKind): GraphQLObjectType? {
@@ -322,6 +349,38 @@ fun deepClone(
                     }
             }
     }
+}
+
+internal fun structurallyEquals(first: GraphQLType, second: GraphQLType): Boolean {
+    if (first === second) {
+        return true
+    }
+
+    return first.whenType(
+        listType = {
+            second is GraphQLList && structurallyEquals(it.wrappedType, second.wrappedType)
+        },
+        nonNull = {
+            second is GraphQLNonNull && structurallyEquals(it.wrappedType, second.wrappedType)
+        },
+        unmodifiedType = {
+            second is GraphQLUnmodifiedType && it.name == second.name
+        },
+    )
+}
+
+internal fun structuralHashCode(type: GraphQLType): Int {
+    return type.whenType(
+        listType = {
+            31 * structuralHashCode(it.wrappedType) + '['.code
+        },
+        nonNull = {
+            31 * structuralHashCode(it.wrappedType) + '!'.code
+        },
+        unmodifiedType = {
+            it.name.hashCode()
+        },
+    )
 }
 
 fun GraphQLType.unwrapOne(): GraphQLType {
@@ -668,4 +727,59 @@ internal inline fun <reified T : SDLDefinition<*>> parseDefinition(
 
 fun GraphQLSchema.isOperationType(type: GraphQLNamedType): Boolean {
     return type === queryType || type === mutationType || type === subscriptionType
+}
+
+val OperationDefinition.operationKind: NadelOperationKind
+    get() {
+        return when (operation) {
+            Operation.QUERY -> NadelOperationKind.Query
+            Operation.MUTATION -> NadelOperationKind.Mutation
+            Operation.SUBSCRIPTION -> NadelOperationKind.Subscription
+        }
+    }
+
+fun Field.hasSelections(): Boolean {
+    return selectionSet?.selections.orEmpty().isNotEmpty()
+}
+
+fun GraphQLSchema.getField(parentName: String, fieldName: String): GraphQLFieldDefinition? {
+    return getField(typeMap[parentName] as GraphQLFieldsContainer, fieldName)
+}
+
+fun GraphQLUnmodifiedType.toObjectTypes(schema: GraphQLSchema): Sequence<GraphQLObjectType> {
+    return whenType(
+        enumType = {
+            emptySequence()
+        },
+        inputObjectType = {
+            emptySequence()
+        },
+        interfaceType = {
+            schema.getImplementations(it).asSequence()
+        },
+        objectType = {
+            sequenceOf(it)
+        },
+        scalarType = {
+            emptySequence()
+        },
+        unionType = {
+            @Suppress("UNCHECKED_CAST") // Must be resolved by now
+            (it.types as List<GraphQLObjectType>).asSequence()
+        },
+    )
+}
+
+fun GraphQLType.toAst(): Type<*> {
+    return whenType(
+        listType = {
+            ListType(it.wrappedType.toAst())
+        },
+        nonNull = {
+            NonNullType(it.wrappedType.toAst())
+        },
+        unmodifiedType = {
+            TypeName(it.name)
+        },
+    )
 }

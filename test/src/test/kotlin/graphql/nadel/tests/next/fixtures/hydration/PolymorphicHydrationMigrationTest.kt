@@ -135,8 +135,7 @@ class PolymorphicHydrationMigrationTest : NadelIntegrationTest(
                         userContext: Any?,
                     ): T? {
                         val hasNewObject = virtualField.children.any { child ->
-                            child.objectTypeNames.size == 1
-                                && child.objectTypeNames.first() == "NewObject"
+                            child.objectTypeNames.contains("NewObject")
                                 && !child.fieldName.startsWith("__")
                         }
                         val hasOldObject = virtualField.children.any { child ->

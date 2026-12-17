@@ -111,8 +111,8 @@ public class IntrospectionDeferSupportEnabledTestSnapshot : TestSnapshot() {
      * ```json
      * {
      *   "data": {
-     *     "echo": "hello",
-     *     "__typename": "Query"
+     *     "__typename": "Query",
+     *     "echo": "hello"
      *   }
      * }
      * ```

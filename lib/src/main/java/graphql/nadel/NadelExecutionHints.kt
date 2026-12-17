@@ -1,6 +1,5 @@
 package graphql.nadel
 
-import graphql.nadel.hints.AllDocumentVariablesHint
 import graphql.nadel.hints.NadelLeaveServiceResultAloneHint
 import graphql.nadel.hints.LegacyOperationNamesHint
 import graphql.nadel.hints.NadelBatchNamespacedRootFieldsHint
@@ -10,16 +9,19 @@ import graphql.nadel.hints.NadelDisableSharedTypesHint
 import graphql.nadel.hints.NadelExecuteOnEngineSchemaHint
 import graphql.nadel.hints.NadelHydrationExecutableSourceFields
 import graphql.nadel.hints.NadelHydrationFilterObjectTypesHint
+import graphql.nadel.hints.NadelLegacyDeferMergingHint
+import graphql.nadel.hints.NadelNamespacedSubscriptionTypenameHint
+import graphql.nadel.hints.NadelNewQueryFactoryHint
 import graphql.nadel.hints.NadelReachableUnderlyingServiceTypesHint
 import graphql.nadel.hints.NadelShadowUnderlyingTypeNameInvestigation
 import graphql.nadel.hints.NadelSharedTypeRenamesHint
 
 data class NadelExecutionHints(
     val legacyOperationNames: LegacyOperationNamesHint,
-    val allDocumentVariablesHint: AllDocumentVariablesHint,
     val deferSupport: NadelDeferSupportHint,
     val sharedTypeRenames: NadelSharedTypeRenamesHint,
     val executeOnEngineSchema: NadelExecuteOnEngineSchemaHint,
+    val newQueryFactory: NadelNewQueryFactoryHint,
     val hydrationFilterObjectTypes: NadelHydrationFilterObjectTypesHint,
     val hydrationExecutableSourceFields: NadelHydrationExecutableSourceFields,
     val shadowUnderlyingTypeNameInvestigation: NadelShadowUnderlyingTypeNameInvestigation,
@@ -27,7 +29,10 @@ data class NadelExecutionHints(
     val useReachableUnderlyingServiceTypes: NadelReachableUnderlyingServiceTypesHint,
     val batchRootFields: NadelBatchRootFieldsHint,
     val batchNamespacedRootFields: NadelBatchNamespacedRootFieldsHint,
-    val leaveServiceResultAloneHint : NadelLeaveServiceResultAloneHint
+    val leaveServiceResultAloneHint : NadelLeaveServiceResultAloneHint,
+    val namespacedSubscriptionTypename: NadelNamespacedSubscriptionTypenameHint,
+    @Deprecated("Legacy defer compatibility only")
+    val legacyDeferMerging: NadelLegacyDeferMergingHint,
 ) {
     /**
      * Returns a builder with the same field values as this object.
@@ -41,10 +46,10 @@ data class NadelExecutionHints(
 
     class Builder {
         private var legacyOperationNames = LegacyOperationNamesHint { false }
-        private var allDocumentVariablesHint = AllDocumentVariablesHint { false }
         private var deferSupport = NadelDeferSupportHint { false }
         private var sharedTypeRenames = NadelSharedTypeRenamesHint { false }
         private var executeOnEngineSchema = NadelExecuteOnEngineSchemaHint { false }
+        private var newQueryFactory = NadelNewQueryFactoryHint { false }
         private var hydrationFilterObjectTypes = NadelHydrationFilterObjectTypesHint { false }
         private var hydrationExecutableSourceFields = NadelHydrationExecutableSourceFields { false }
         private var shadowUnderlyingTypeNameInvestigation = NadelShadowUnderlyingTypeNameInvestigation { false }
@@ -53,15 +58,18 @@ data class NadelExecutionHints(
         private var batchRootFields = NadelBatchRootFieldsHint { false }
         private var batchNamespacedRootFields = NadelBatchNamespacedRootFieldsHint { false }
         private var leaveServiceResultAloneHint = NadelLeaveServiceResultAloneHint { false }
+        private var namespacedSubscriptionTypename = NadelNamespacedSubscriptionTypenameHint { false }
+        @Deprecated("Legacy defer compatibility only")
+        private var legacyDeferMerging = NadelLegacyDeferMergingHint { false }
 
         constructor()
 
         constructor(nadelExecutionHints: NadelExecutionHints) {
             legacyOperationNames = nadelExecutionHints.legacyOperationNames
-            allDocumentVariablesHint = nadelExecutionHints.allDocumentVariablesHint
             deferSupport = nadelExecutionHints.deferSupport
             sharedTypeRenames = nadelExecutionHints.sharedTypeRenames
             executeOnEngineSchema = nadelExecutionHints.executeOnEngineSchema
+            newQueryFactory = nadelExecutionHints.newQueryFactory
             hydrationFilterObjectTypes = nadelExecutionHints.hydrationFilterObjectTypes
             hydrationExecutableSourceFields = nadelExecutionHints.hydrationExecutableSourceFields
             shadowUnderlyingTypeNameInvestigation = nadelExecutionHints.shadowUnderlyingTypeNameInvestigation
@@ -70,15 +78,12 @@ data class NadelExecutionHints(
             batchRootFields = nadelExecutionHints.batchRootFields
             batchNamespacedRootFields = nadelExecutionHints.batchNamespacedRootFields
             leaveServiceResultAloneHint = nadelExecutionHints.leaveServiceResultAloneHint
+            namespacedSubscriptionTypename = nadelExecutionHints.namespacedSubscriptionTypename
+            legacyDeferMerging = nadelExecutionHints.legacyDeferMerging
         }
 
         fun legacyOperationNames(flag: LegacyOperationNamesHint): Builder {
             legacyOperationNames = flag
-            return this
-        }
-
-        fun allDocumentVariablesHint(flag: AllDocumentVariablesHint): Builder {
-            allDocumentVariablesHint = flag
             return this
         }
 
@@ -94,6 +99,11 @@ data class NadelExecutionHints(
 
         fun executeOnEngineSchema(flag: NadelExecuteOnEngineSchemaHint): Builder {
             executeOnEngineSchema = flag
+            return this
+        }
+
+        fun newQueryFactory(flag: NadelNewQueryFactoryHint): Builder {
+            newQueryFactory = flag
             return this
         }
 
@@ -137,13 +147,24 @@ data class NadelExecutionHints(
             return this
         }
 
+        fun namespacedSubscriptionTypename(flag: NadelNamespacedSubscriptionTypenameHint): Builder {
+            namespacedSubscriptionTypename = flag
+            return this
+        }
+
+        @Deprecated("Legacy defer compatibility only")
+        fun legacyDeferMerging(flag: NadelLegacyDeferMergingHint): Builder {
+            legacyDeferMerging = flag
+            return this
+        }
+
         fun build(): NadelExecutionHints {
             return NadelExecutionHints(
                 legacyOperationNames,
-                allDocumentVariablesHint,
                 deferSupport,
                 sharedTypeRenames,
                 executeOnEngineSchema,
+                newQueryFactory,
                 hydrationFilterObjectTypes,
                 hydrationExecutableSourceFields,
                 shadowUnderlyingTypeNameInvestigation,
@@ -151,7 +172,9 @@ data class NadelExecutionHints(
                 useReachableUnderlyingServiceTypes,
                 batchRootFields,
                 batchNamespacedRootFields,
-                leaveServiceResultAloneHint
+                leaveServiceResultAloneHint,
+                namespacedSubscriptionTypename,
+                legacyDeferMerging,
             )
         }
     }

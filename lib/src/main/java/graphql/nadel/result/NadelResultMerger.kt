@@ -6,6 +6,7 @@ import graphql.GraphQLError
 import graphql.introspection.Introspection
 import graphql.nadel.ServiceExecutionResult
 import graphql.nadel.engine.transform.result.NadelResultKey
+import graphql.nadel.engine.transform.skipInclude.NadelSkipIncludeTransform.Companion.isPlaceholderField
 import graphql.nadel.engine.util.AnyMap
 import graphql.nadel.engine.util.JsonMap
 import graphql.nadel.engine.util.MutableJsonMap
@@ -139,7 +140,7 @@ internal object NadelResultMerger {
                 }
 
             if (isNamespacedField(field, engineSchema)) {
-                requiredChildFields.addAll(field.children)
+                requiredChildFields.addAll(field.children.filterNot(::isPlaceholderField))
             }
         }
 
@@ -153,12 +154,27 @@ internal object NadelResultMerger {
                 if (existingValue == null) {
                     data[topLevelFieldName] = newTopLevelFieldValue
                 } else if (existingValue is AnyMap && newTopLevelFieldValue is AnyMap) {
-                    existingValue.asMutableJsonMap().putAll(
-                        newTopLevelFieldValue.asJsonMap(),
+                    mergeObjectData(
+                        existingData = existingValue.asMutableJsonMap(),
+                        newData = newTopLevelFieldValue.asJsonMap(),
                     )
                 }
             } else {
                 data[topLevelFieldName] = newTopLevelFieldValue
+            }
+        }
+    }
+
+    private fun mergeObjectData(existingData: MutableJsonMap, newData: JsonMap) {
+        for ((fieldName, newValue) in newData) {
+            val existingValue = existingData[fieldName]
+            if (existingValue is AnyMap && newValue is AnyMap) {
+                mergeObjectData(
+                    existingData = existingValue.asMutableJsonMap(),
+                    newData = newValue.asJsonMap(),
+                )
+            } else {
+                existingData[fieldName] = newValue
             }
         }
     }

@@ -63,6 +63,8 @@ data class NadelInstrumentationTimingParameters(
 
     enum class RootStep : Step {
         ExecutableOperationParsing,
+        OperationParsing,
+        OperationBuilding,
         ExecutionPlanning,
         QueryTransforming,
         ResultTransforming,
@@ -86,6 +88,7 @@ data class NadelInstrumentationTimingParameters(
 
         companion object {
             val DocumentCompilation = RootStep.ServiceExecution.child("DocumentCompilation")
+            val OperationCompilation = RootStep.ServiceExecution.child("OperationCompilation")
         }
     }
 }

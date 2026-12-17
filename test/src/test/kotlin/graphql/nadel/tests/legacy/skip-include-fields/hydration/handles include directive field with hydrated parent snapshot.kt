@@ -24,18 +24,22 @@ public class `handles include directive field with hydrated parent snapshot` : T
             ExpectedServiceCall(
                 service = "service",
                 query = """
-                | {
-                |   fooById(id: "Foo-1") {
-                |     __typename__skip_include____skip: __typename
+                | query (${'$'}v0: ID) {
+                |   fooById(id: ${'$'}v0) {
+                |     __nadel_placeholder: __typename
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "Foo-1"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
                 |     "fooById": {
-                |       "__typename__skip_include____skip": "Foo"
+                |       "__nadel_placeholder": "Foo"
                 |     }
                 |   }
                 | }

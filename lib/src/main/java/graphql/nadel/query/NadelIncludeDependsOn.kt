@@ -10,6 +10,8 @@ import graphql.language.VariableReference
 import graphql.nadel.engine.util.JsonMap
 import graphql.nadel.engine.util.whenSelection
 import graphql.nadel.engine.util.whenValue
+import graphql.nadel.query.error.NadelMissingDirectiveVariableError
+import graphql.nadel.query.error.NadelNullDirectiveArgumentError
 
 fun getIncludeDependsOn(
     variableDefinitions: Map<String, VariableDefinition>,
@@ -76,6 +78,15 @@ sealed class NadelIncludeDependsOn {
         }
     }
 
+    fun not(): NadelIncludeDependsOn {
+        return when (this) {
+            True -> False
+            False -> True
+            is Not -> condition
+            else -> Not(this)
+        }
+    }
+
     sealed class Constant(val value: Boolean) : NadelIncludeDependsOn() {
         final override fun evaluate(variables: JsonMap): Boolean {
             return value
@@ -85,6 +96,12 @@ sealed class NadelIncludeDependsOn {
     data object True : Constant(true)
 
     data object False : Constant(false)
+
+    data class Not(val condition: NadelIncludeDependsOn) : NadelIncludeDependsOn() {
+        override fun evaluate(variables: JsonMap): Boolean {
+            return !condition.evaluate(variables)
+        }
+    }
 
     data class And(val first: NadelIncludeDependsOn, val second: NadelIncludeDependsOn) : NadelIncludeDependsOn() {
         private val hash = 31 * first.hashCode() + second.hashCode()
@@ -110,7 +127,16 @@ sealed class NadelIncludeDependsOn {
         }
     }
 
-    sealed class Variable : NadelIncludeDependsOn()
+    sealed class Variable : NadelIncludeDependsOn() {
+        protected fun getVariableValue(variables: JsonMap, name: String, default: Constant?): Any {
+            val value = variables[name]
+            return when {
+                value != null -> value
+                variables.containsKey(name) -> throw NadelNullDirectiveArgumentError(name)
+                else -> default?.value ?: throw NadelMissingDirectiveVariableError(name)
+            }
+        }
+    }
 
     data class VariableTrue(
         val name: String,
@@ -123,7 +149,7 @@ sealed class NadelIncludeDependsOn {
         }
 
         override fun evaluate(variables: JsonMap): Boolean {
-            return (variables[name] ?: default?.evaluate(variables))!! == true
+            return getVariableValue(variables, name, default) == true
         }
     }
 
@@ -138,7 +164,7 @@ sealed class NadelIncludeDependsOn {
         }
 
         override fun evaluate(variables: JsonMap): Boolean {
-            return (variables[name] ?: default?.evaluate(variables))!! == false
+            return getVariableValue(variables, name, default) == false
         }
     }
 

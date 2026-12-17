@@ -71,14 +71,23 @@ public class `batched hydration with default int argument values snapshot` : Tes
             ExpectedServiceCall(
                 service = "UserService",
                 query = """
-                | {
-                |   usersByIds(id: ["USER-1", "USER-2", "USER-3"], test: 42) {
+                | query (${'$'}v0: [ID], ${'$'}v1: Int) {
+                |   usersByIds(id: ${'$'}v0, test: ${'$'}v1) {
                 |     id
                 |     batch_hydration__authors__id: id
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": [
+                |     "USER-1",
+                |     "USER-2",
+                |     "USER-3"
+                |   ],
+                |   "v1": 42
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
@@ -105,14 +114,22 @@ public class `batched hydration with default int argument values snapshot` : Tes
             ExpectedServiceCall(
                 service = "UserService",
                 query = """
-                | {
-                |   usersByIds(id: ["USER-4", "USER-5"], test: 42) {
+                | query (${'$'}v0: [ID], ${'$'}v1: Int) {
+                |   usersByIds(id: ${'$'}v0, test: ${'$'}v1) {
                 |     id
                 |     batch_hydration__authors__id: id
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": [
+                |     "USER-4",
+                |     "USER-5"
+                |   ],
+                |   "v1": 42
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {

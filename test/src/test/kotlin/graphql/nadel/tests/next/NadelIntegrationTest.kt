@@ -190,6 +190,7 @@ abstract class NadelIntegrationTest(
 
     open fun makeExecutionHints(): NadelExecutionHints.Builder {
         return NadelExecutionHints.Builder()
+            .newQueryFactory { true }
             .hydrationFilterObjectTypes { true }
             .hydrationExecutableSourceFields { true }
     }

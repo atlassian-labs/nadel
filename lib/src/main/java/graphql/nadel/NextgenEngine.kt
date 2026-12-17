@@ -17,7 +17,6 @@ import graphql.nadel.engine.NadelIncrementalResultSupport
 import graphql.nadel.engine.NadelServiceExecutionContext
 import graphql.nadel.engine.blueprint.IntrospectionService
 import graphql.nadel.engine.blueprint.NadelIntrospectionRunnerFactory
-import graphql.nadel.engine.document.DocumentPredicates
 import graphql.nadel.engine.instrumentation.NadelInstrumentationTimer
 import graphql.nadel.engine.plan.NadelExecutionPlan
 import graphql.nadel.engine.plan.NadelExecutionPlanFactory
@@ -47,8 +46,14 @@ import graphql.nadel.instrumentation.parameters.ErrorType.ServiceExecutionError
 import graphql.nadel.instrumentation.parameters.NadelInstrumentationIsTimingEnabledParameters
 import graphql.nadel.instrumentation.parameters.NadelInstrumentationOnErrorParameters
 import graphql.nadel.instrumentation.parameters.NadelInstrumentationTimingParameters.ChildStep.Companion.DocumentCompilation
+import graphql.nadel.instrumentation.parameters.NadelInstrumentationTimingParameters.ChildStep.Companion.OperationCompilation
 import graphql.nadel.instrumentation.parameters.NadelInstrumentationTimingParameters.RootStep
 import graphql.nadel.instrumentation.parameters.child
+import graphql.nadel.query.NadelOperation
+import graphql.nadel.query.NadelOperationCache
+import graphql.nadel.query.NadelOperationCacheKey
+import graphql.nadel.query.NadelOperationFactory
+import graphql.nadel.query.NadelOperationFactoryCache
 import graphql.nadel.result.NadelResultMerger
 import graphql.nadel.result.NadelResultTracker
 import graphql.nadel.time.NadelInternalLatencyTracker
@@ -57,7 +62,7 @@ import graphql.nadel.util.OperationNameUtil
 import graphql.nadel.validation.NadelSchemaValidation
 import graphql.normalized.ExecutableNormalizedField
 import graphql.normalized.ExecutableNormalizedOperationFactory.createExecutableNormalizedOperationWithRawVariables
-import graphql.normalized.VariablePredicate
+import graphql.normalized.ExecutableNormalizedOperationToAstCompiler.CompilerResult
 import graphql.schema.GraphQLSchema
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +81,7 @@ import kotlinx.coroutines.reactive.asPublisher
 import kotlinx.coroutines.supervisorScope
 import java.util.concurrent.CompletableFuture
 import kotlin.time.Duration.Companion.milliseconds
+import graphql.nadel.query.compileToDocument as compileToDocumentWithNewFactory
 import graphql.normalized.ExecutableNormalizedOperationFactory.Options.defaultOptions as executableNormalizedOperationFactoryOptions
 
 internal class NextgenEngine(
@@ -84,13 +90,19 @@ internal class NextgenEngine(
     private val instrumentation: NadelInstrumentation,
     private val executionHooks: NadelExecutionHooks,
     private val executionIdProvider: ExecutionIdProvider,
-    maxQueryDepth: Int,
-    maxFieldCount: Int,
+    private val maxQueryDepth: Int,
+    private val maxFieldCount: Int,
+    operationFactoryCacheFactory: NadelOperationFactoryCache.Factory?,
+    operationCacheFactory: (() -> NadelOperationCache)?,
     services: List<Service>,
     transforms: List<NadelTransform<out Any>>,
     introspectionRunnerFactory: NadelIntrospectionRunnerFactory,
     nadelValidation: NadelSchemaValidation,
 ) {
+    private val engineSchemaOperationFactoryCache = operationFactoryCacheFactory?.let(::NadelOperationFactoryCache)
+    private val querySchemaOperationFactoryCache = operationFactoryCacheFactory?.let(::NadelOperationFactoryCache)
+    private val engineSchemaOperationCache = operationCacheFactory?.invoke()
+    private val querySchemaOperationCache = operationCacheFactory?.invoke()
     private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val services: Map<String, Service> = services.strictAssociateBy { it.name }
     private val engineSchemaIntrospectionService = IntrospectionService(engineSchema, introspectionRunnerFactory)
@@ -156,23 +168,68 @@ internal class NextgenEngine(
 
             val timer = makeTimer(operationDefinition, executionInput, latencyTracker, instrumentationState)
 
-            val operationParseOptions = baseParseOptions
-                .deferSupport(executionHints.deferSupport.invoke())
+            val executeOnEngineSchema = executionHints.executeOnEngineSchema()
+            val schema = if (executeOnEngineSchema) {
+                engineSchema
+            } else {
+                querySchema
+            }
+            val operation = if (executionHints.newQueryFactory()) {
+                val operationName = executionInput.operationName
+                val deferSupport = executionHints.deferSupport()
+                val legacyDeferMerging = executionHints.legacyDeferMerging()
+                val operationCache = if (executeOnEngineSchema) engineSchemaOperationCache else querySchemaOperationCache
 
-            val operation = timer.time(step = RootStep.ExecutableOperationParsing) {
-                val schema = if (executionHints.executeOnEngineSchema()) {
-                    engineSchema
-                } else {
-                    querySchema
+                fun parseOperation(): NadelOperation {
+                    return timer.time(step = RootStep.OperationParsing, isEnabled = true) {
+                        NadelOperationFactory(
+                            schema = schema,
+                            document = queryDocument,
+                            operationName = operationName,
+                            maxFieldCount = maxFieldCount,
+                            maxDepthCount = maxQueryDepth,
+                            deferSupport = deferSupport,
+                            cache = if (executeOnEngineSchema) engineSchemaOperationFactoryCache else querySchemaOperationFactoryCache,
+                            legacyDeferMerging = legacyDeferMerging,
+                        ).create()
+                    }
                 }
-                createExecutableNormalizedOperationWithRawVariables(
-                    schema,
-                    queryDocument,
-                    executionInput.operationName,
-                    executionInput.rawVariables,
-                    operationParseOptions
-                        .graphQLContext(executionInput.graphQLContext),
-                )
+
+                val normalizedOperation = if (operationCache == null) {
+                    parseOperation()
+                } else {
+                    operationCache.getOperation(
+                        key = NadelOperationCacheKey(
+                            schema = schema,
+                            query = executionInput.query,
+                            operationName = operationName,
+                            deferSupport = deferSupport,
+                            legacyDeferMerging = legacyDeferMerging,
+                        ),
+                        onCacheMiss = { parseOperation() },
+                    )
+                }
+                timer.time(step = RootStep.OperationBuilding, isEnabled = true) {
+                    normalizedOperation.makeLegacyExecutable(
+                        variables = executionInput.variables,
+                        graphQLContext = executionInput.graphQLContext,
+                        locale = executionInput.locale,
+                    )
+                }
+            } else {
+                val operationParseOptions = baseParseOptions
+                    .deferSupport(executionHints.deferSupport())
+
+                timer.time(step = RootStep.ExecutableOperationParsing, isEnabled = true) {
+                    createExecutableNormalizedOperationWithRawVariables(
+                        schema,
+                        queryDocument,
+                        executionInput.operationName,
+                        executionInput.rawVariables,
+                        operationParseOptions
+                            .graphQLContext(executionInput.graphQLContext),
+                    )
+                }
             }
 
             val incrementalResultSupport = NadelIncrementalResultSupport(operation)
@@ -381,18 +438,30 @@ internal class NextgenEngine(
 
         val executionInput = executionContext.executionInput
 
-        val jsonPredicate: VariablePredicate = getDocumentVariablePredicate(executionContext.hints, service)
 
-        val compileResult = timer.time(step = DocumentCompilation) {
-            compileToDocument(
-                schema = service.underlyingSchema,
-                operationKind = topLevelFields.first().getOperationKind(engineSchema),
-                operationName = getOperationName(service, executionContext),
-                topLevelFields = topLevelFields,
-                variablePredicate = jsonPredicate,
-                deferSupport = executionContext.hints.deferSupport(),
-                forcePrintBareFields = forcePrintBareFields,
-            )
+        val compileResult = if (executionContext.hints.newQueryFactory()) {
+            timer.time(step = OperationCompilation, isEnabled = true) {
+                val (document, variables) = compileToDocumentWithNewFactory(
+                    schema = service.underlyingSchema,
+                    operationName = getOperationName(service, executionContext),
+                    fields = topLevelFields,
+                    operationKind = topLevelFields.first().getOperationKind(engineSchema),
+                    forcePrintBareFields = forcePrintBareFields,
+                )
+                CompilerResult(document, variables)
+            }
+        } else {
+            timer.time(step = DocumentCompilation, isEnabled = true) {
+                compileToDocument(
+                    schema = service.underlyingSchema,
+                    operationKind = topLevelFields.first().getOperationKind(engineSchema),
+                    operationName = getOperationName(service, executionContext),
+                    topLevelFields = topLevelFields,
+                    variablePredicate = { _, _, _ -> true },
+                    deferSupport = executionContext.hints.deferSupport(),
+                    forcePrintBareFields = forcePrintBareFields,
+                )
+            }
         }
 
         val serviceExecParams = ServiceExecutionParameters(
@@ -511,14 +580,6 @@ internal class NextgenEngine(
             && topLevelField.hasChildren()
             && topLevelField.children.all { it.name == TypeNameMetaFieldDef.name }
             && topLevelField.children.none(::isSkipIncludeArtificialField)
-    }
-
-    private fun getDocumentVariablePredicate(hints: NadelExecutionHints, service: Service): VariablePredicate {
-        return if (hints.allDocumentVariablesHint.invoke(service)) {
-            DocumentPredicates.allVariablesPredicate
-        } else {
-            DocumentPredicates.jsonPredicate
-        }
     }
 
     private fun getOperationName(service: Service, executionContext: NadelExecutionContext): String? {

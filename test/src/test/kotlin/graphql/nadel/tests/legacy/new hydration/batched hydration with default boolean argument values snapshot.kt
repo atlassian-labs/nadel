@@ -71,14 +71,23 @@ public class `batched hydration with default boolean argument values snapshot` :
             ExpectedServiceCall(
                 service = "UserService",
                 query = """
-                | {
-                |   usersByIds(id: ["USER-1", "USER-2", "USER-3"], test: true) {
+                | query (${'$'}v0: [ID], ${'$'}v1: Boolean) {
+                |   usersByIds(id: ${'$'}v0, test: ${'$'}v1) {
                 |     id
                 |     batch_hydration__authors__id: id
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": [
+                |     "USER-1",
+                |     "USER-2",
+                |     "USER-3"
+                |   ],
+                |   "v1": true
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
@@ -105,14 +114,22 @@ public class `batched hydration with default boolean argument values snapshot` :
             ExpectedServiceCall(
                 service = "UserService",
                 query = """
-                | {
-                |   usersByIds(id: ["USER-4", "USER-5"], test: true) {
+                | query (${'$'}v0: [ID], ${'$'}v1: Boolean) {
+                |   usersByIds(id: ${'$'}v0, test: ${'$'}v1) {
                 |     id
                 |     batch_hydration__authors__id: id
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": [
+                |     "USER-4",
+                |     "USER-5"
+                |   ],
+                |   "v1": true
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {

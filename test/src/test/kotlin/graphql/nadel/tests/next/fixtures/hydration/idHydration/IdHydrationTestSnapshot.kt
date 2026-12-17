@@ -20,14 +20,20 @@ public class IdHydrationTestSnapshot : TestSnapshot() {
         ExpectedServiceCall(
             service = "Identity",
             query = """
-                | {
-                |   usersByIds(ids: ["ari:cloud:identity::user/1"]) {
-                |     name
-                |     batch_hydration__assignee__id: id
-                |   }
-                | }
-                """.trimMargin(),
-            variables = " {}",
+            | query (${'$'}v0: [ID!]!) {
+            |   usersByIds(ids: ${'$'}v0) {
+            |     batch_hydration__assignee__id: id
+            |     name
+            |   }
+            | }
+            """.trimMargin(),
+            variables = """
+            | {
+            |   "v0": [
+            |     "ari:cloud:identity::user/1"
+            |   ]
+            | }
+            """.trimMargin(),
             result = """
                 | {
                 |   "data": {
@@ -46,14 +52,20 @@ public class IdHydrationTestSnapshot : TestSnapshot() {
         ExpectedServiceCall(
             service = "Identity",
             query = """
-                | {
-                |   usersByIds(ids: ["ari:cloud:identity::user/128"]) {
-                |     name
-                |     batch_hydration__assignee__id: id
-                |   }
-                | }
-                """.trimMargin(),
-            variables = " {}",
+            | query (${'$'}v0: [ID!]!) {
+            |   usersByIds(ids: ${'$'}v0) {
+            |     batch_hydration__assignee__id: id
+            |     name
+            |   }
+            | }
+            """.trimMargin(),
+            variables = """
+            | {
+            |   "v0": [
+            |     "ari:cloud:identity::user/128"
+            |   ]
+            | }
+            """.trimMargin(),
             result = """
                 | {
                 |   "data": {

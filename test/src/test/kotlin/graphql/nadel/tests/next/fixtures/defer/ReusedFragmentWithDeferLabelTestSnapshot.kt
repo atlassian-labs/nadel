@@ -75,9 +75,9 @@ public class ReusedFragmentWithDeferLabelTestSnapshot : TestSnapshot() {
             ExpectedServiceCall(
                 service = "jira",
                 query = """
-                | query DeferredTimeTrackingRepro {
+                | query DeferredTimeTrackingRepro(${'$'}v0: ID!, ${'$'}v1: String!) {
                 |   jira {
-                |     issueByKey(cloudId: "cloud-1", key: "TEST-1") {
+                |     issueByKey(cloudId: ${'$'}v0, key: ${'$'}v1) {
                 |       id
                 |       timeTrackingField {
                 |         id
@@ -94,7 +94,12 @@ public class ReusedFragmentWithDeferLabelTestSnapshot : TestSnapshot() {
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "cloud-1",
+                |   "v1": "TEST-1"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {

@@ -27,7 +27,7 @@ public class `handles include directive on single field whose parent returns obj
                 query = """
                 | {
                 |   foo {
-                |     __typename__skip_include____skip: __typename
+                |     __nadel_placeholder: __typename
                 |   }
                 | }
                 """.trimMargin(),
@@ -36,7 +36,7 @@ public class `handles include directive on single field whose parent returns obj
                 | {
                 |   "data": {
                 |     "foo": {
-                |       "__typename__skip_include____skip": "Foo"
+                |       "__nadel_placeholder": "Foo"
                 |     }
                 |   }
                 | }

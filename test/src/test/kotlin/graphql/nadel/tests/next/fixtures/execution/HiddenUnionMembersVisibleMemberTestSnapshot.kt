@@ -105,7 +105,7 @@ public class HiddenUnionMembersTypenameTestSnapshot : TestSnapshot() {
 /**
  * This class is generated. Do NOT modify.
  *
- * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots]
+ * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots
  */
 @Suppress("unused")
 public class HiddenUnionMembersInlineFragmentTestSnapshot : TestSnapshot() {
@@ -132,6 +132,8 @@ public class HiddenUnionMembersInlineFragmentTestSnapshot : TestSnapshot() {
             )
 
     /**
+     * Combined Result
+     *
      * ```json
      * {
      *   "errors": [
@@ -179,7 +181,7 @@ public class HiddenUnionMembersInlineFragmentTestSnapshot : TestSnapshot() {
 /**
  * This class is generated. Do NOT modify.
  *
- * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots]
+ * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots
  */
 @Suppress("unused")
 public class HiddenUnionMembersNamedFragmentTestSnapshot : TestSnapshot() {
@@ -207,6 +209,8 @@ public class HiddenUnionMembersNamedFragmentTestSnapshot : TestSnapshot() {
             )
 
     /**
+     * Combined Result
+     *
      * ```json
      * {
      *   "errors": [
@@ -254,7 +258,7 @@ public class HiddenUnionMembersNamedFragmentTestSnapshot : TestSnapshot() {
 /**
  * This class is generated. Do NOT modify.
  *
- * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots]
+ * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots
  */
 @Suppress("unused")
 public class HiddenUnionMembersVisibleMemberTestSnapshot : TestSnapshot() {
@@ -308,6 +312,8 @@ public class HiddenUnionMembersVisibleMemberTestSnapshot : TestSnapshot() {
         )
 
     /**
+     * Combined Result
+     *
      * ```json
      * {
      *   "data": {

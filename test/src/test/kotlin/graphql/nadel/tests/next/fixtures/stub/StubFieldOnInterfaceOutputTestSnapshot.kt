@@ -20,26 +20,6 @@ private suspend fun main() {
  */
 @Suppress("unused")
 public class StubFieldOnInterfaceOutputTest_Id_KeyTaskSnapshot : TestSnapshot() {
-    /**
-     * Query
-     *
-     * ```graphql
-     * {
-     *   issues {
-     *     id
-     *     ... on Task {
-     *       key
-     *     }
-     *   }
-     * }
-     * ```
-     *
-     * Variables
-     *
-     * ```json
-     * {}
-     * ```
-     */
     override val calls: List<ExpectedServiceCall> = listOf(
             ExpectedServiceCall(
                 service = "myService",
@@ -122,25 +102,6 @@ public class StubFieldOnInterfaceOutputTest_Id_KeyTaskSnapshot : TestSnapshot() 
  */
 @Suppress("unused")
 public class StubFieldOnInterfaceOutputTest_KeyOnTaskSnapshot : TestSnapshot() {
-    /**
-     * Query
-     *
-     * ```graphql
-     * {
-     *   issues {
-     *     ... on Task {
-     *       key
-     *     }
-     *   }
-     * }
-     * ```
-     *
-     * Variables
-     *
-     * ```json
-     * {}
-     * ```
-     */
     override val calls: List<ExpectedServiceCall> = listOf(
             ExpectedServiceCall(
                 service = "myService",
@@ -213,25 +174,6 @@ public class StubFieldOnInterfaceOutputTest_KeyOnTaskSnapshot : TestSnapshot() {
  */
 @Suppress("unused")
 public class StubFieldOnInterfaceOutputTest_KeyOnIssueSnapshot : TestSnapshot() {
-    /**
-     * Query
-     *
-     * ```graphql
-     * {
-     *   issues {
-     *     ... on Issue {
-     *       key
-     *     }
-     *   }
-     * }
-     * ```
-     *
-     * Variables
-     *
-     * ```json
-     * {}
-     * ```
-     */
     override val calls: List<ExpectedServiceCall> = listOf(
             ExpectedServiceCall(
                 service = "myService",
@@ -304,40 +246,13 @@ public class StubFieldOnInterfaceOutputTest_KeyOnIssueSnapshot : TestSnapshot() 
  */
 @Suppress("unused")
 public class StubFieldOnInterfaceOutputTest_KeyOnIssueAndTaskSnapshot : TestSnapshot() {
-    /**
-     * Query
-     *
-     * ```graphql
-     * {
-     *   issues {
-     *     ... on Issue {
-     *       key
-     *     }
-     *     ... on Task {
-     *       key
-     *     }
-     *   }
-     * }
-     * ```
-     *
-     * Variables
-     *
-     * ```json
-     * {}
-     * ```
-     */
     override val calls: List<ExpectedServiceCall> = listOf(
             ExpectedServiceCall(
                 service = "myService",
                 query = """
                 | {
                 |   issues {
-                |     ... on Issue {
-                |       __typename__stubbed__key: __typename
-                |     }
-                |     ... on Task {
-                |       __typename__stubbed__key: __typename
-                |     }
+                |     __typename__stubbed__key: __typename
                 |   }
                 | }
                 """.trimMargin(),
@@ -407,23 +322,6 @@ public class StubFieldOnInterfaceOutputTest_KeyOnIssueAndTaskSnapshot : TestSnap
  */
 @Suppress("unused")
 public class StubFieldOnInterfaceOutputTest_IdOnlySnapshot : TestSnapshot() {
-    /**
-     * Query
-     *
-     * ```graphql
-     * {
-     *   issues {
-     *     id
-     *   }
-     * }
-     * ```
-     *
-     * Variables
-     *
-     * ```json
-     * {}
-     * ```
-     */
     override val calls: List<ExpectedServiceCall> = listOf(
             ExpectedServiceCall(
                 service = "myService",

@@ -26,7 +26,7 @@ public class `handles include directive on deep renamed field snapshot` : TestSn
                 query = """
                 | {
                 |   foo {
-                |     __typename__skip_include____skip: __typename
+                |     __nadel_placeholder: __typename
                 |   }
                 | }
                 """.trimMargin(),
@@ -35,7 +35,7 @@ public class `handles include directive on deep renamed field snapshot` : TestSn
                 | {
                 |   "data": {
                 |     "foo": {
-                |       "__typename__skip_include____skip": "Foo"
+                |       "__nadel_placeholder": "Foo"
                 |     }
                 |   }
                 | }

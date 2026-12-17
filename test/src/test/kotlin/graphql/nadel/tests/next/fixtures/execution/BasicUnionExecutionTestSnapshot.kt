@@ -16,7 +16,7 @@ private suspend fun main() {
 /**
  * This class is generated. Do NOT modify.
  *
- * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots]
+ * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots
  */
 @Suppress("unused")
 public class TypenameInUnionSelectionTestSnapshot : TestSnapshot() {
@@ -68,6 +68,8 @@ public class TypenameInUnionSelectionTestSnapshot : TestSnapshot() {
         )
 
     /**
+     * Combined Result
+     *
      * ```json
      * {
      *   "data": {
@@ -106,7 +108,7 @@ public class TypenameInUnionSelectionTestSnapshot : TestSnapshot() {
 /**
  * This class is generated. Do NOT modify.
  *
- * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots]
+ * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots
  */
 @Suppress("unused")
 public class PartialUnionTypeConditionsUnionTestSnapshot : TestSnapshot() {
@@ -163,6 +165,8 @@ public class PartialUnionTypeConditionsUnionTestSnapshot : TestSnapshot() {
         )
 
     /**
+     * Combined Result
+     *
      * ```json
      * {
      *   "data": {
@@ -199,7 +203,7 @@ public class PartialUnionTypeConditionsUnionTestSnapshot : TestSnapshot() {
 /**
  * This class is generated. Do NOT modify.
  *
- * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots]
+ * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots
  */
 @Suppress("unused")
 public class AllUnionTypeConditionsUnionTestSnapshot : TestSnapshot() {
@@ -264,6 +268,8 @@ public class AllUnionTypeConditionsUnionTestSnapshot : TestSnapshot() {
         )
 
     /**
+     * Combined Result
+     *
      * ```json
      * {
      *   "data": {
@@ -304,7 +310,7 @@ public class AllUnionTypeConditionsUnionTestSnapshot : TestSnapshot() {
 /**
  * This class is generated. Do NOT modify.
  *
- * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots]
+ * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots
  */
 @Suppress("unused")
 public class UnionAliasToSameResultKeyTestSnapshot : TestSnapshot() {
@@ -370,6 +376,8 @@ public class UnionAliasToSameResultKeyTestSnapshot : TestSnapshot() {
         )
 
     /**
+     * Combined Result
+     *
      * ```json
      * {
      *   "data": {

@@ -16,43 +16,26 @@ private suspend fun main() {
 /**
  * This class is generated. Do NOT modify.
  *
- * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots]
+ * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots
  */
 @Suppress("unused")
 public class HydrationDeferForwardsErrorsTestSnapshot : TestSnapshot() {
-    /**
-     * Query
-     *
-     * ```graphql
-     * query {
-     *   issueByKey(key: "GQLGW-2") {
-     *     ... @defer {
-     *       assignee {
-     *         name
-     *       }
-     *     }
-     *   }
-     * }
-     * ```
-     *
-     * Variables
-     *
-     * ```json
-     * {}
-     * ```
-     */
     override val calls: List<ExpectedServiceCall> = listOf(
             ExpectedServiceCall(
                 service = "issues",
                 query = """
-                | {
-                |   issueByKey(key: "GQLGW-2") {
-                |     hydration__assignee__assigneeId: assigneeId
+                | query (${'$'}v0: String!) {
+                |   issueByKey(key: ${'$'}v0) {
                 |     __typename__hydration__assignee: __typename
+                |     hydration__assignee__assigneeId: assigneeId
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "GQLGW-2"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
@@ -69,13 +52,17 @@ public class HydrationDeferForwardsErrorsTestSnapshot : TestSnapshot() {
             ExpectedServiceCall(
                 service = "users",
                 query = """
-                | {
-                |   userById(id: "ari:cloud:identity::user/0") {
+                | query (${'$'}v0: ID!) {
+                |   userById(id: ${'$'}v0) {
                 |     name
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "ari:cloud:identity::user/0"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "errors": [
@@ -165,45 +152,31 @@ public class HydrationDeferForwardsErrorsTestSnapshot : TestSnapshot() {
 /**
  * This class is generated. Do NOT modify.
  *
- * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots]
+ * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots
  */
 @Suppress("unused")
 public class HydrationDeferForwardsErrorsFromEachHydrationTestSnapshot : TestSnapshot() {
-    /**
-     * Query
-     *
-     * ```graphql
-     * query {
-     *   issuesByKeys(keys: ["GQLGW-2", "GQLGW-3", "GQLGW-4"]) {
-     *     key
-     *     ... @defer {
-     *       assignee {
-     *         name
-     *       }
-     *     }
-     *   }
-     * }
-     * ```
-     *
-     * Variables
-     *
-     * ```json
-     * {}
-     * ```
-     */
     override val calls: List<ExpectedServiceCall> = listOf(
             ExpectedServiceCall(
                 service = "issues",
                 query = """
-                | {
-                |   issuesByKeys(keys: ["GQLGW-2", "GQLGW-3", "GQLGW-4"]) {
-                |     key
-                |     hydration__assignee__assigneeId: assigneeId
+                | query (${'$'}v0: [String!]!) {
+                |   issuesByKeys(keys: ${'$'}v0) {
                 |     __typename__hydration__assignee: __typename
+                |     hydration__assignee__assigneeId: assigneeId
+                |     key
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": [
+                |     "GQLGW-2",
+                |     "GQLGW-3",
+                |     "GQLGW-4"
+                |   ]
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
@@ -233,13 +206,17 @@ public class HydrationDeferForwardsErrorsFromEachHydrationTestSnapshot : TestSna
             ExpectedServiceCall(
                 service = "users",
                 query = """
-                | {
-                |   userById(id: "ari:cloud:identity::user/0") {
+                | query (${'$'}v0: ID!) {
+                |   userById(id: ${'$'}v0) {
                 |     name
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "ari:cloud:identity::user/0"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "errors": [
@@ -261,13 +238,17 @@ public class HydrationDeferForwardsErrorsFromEachHydrationTestSnapshot : TestSna
             ExpectedServiceCall(
                 service = "users",
                 query = """
-                | {
-                |   userById(id: "ari:cloud:identity::user/1") {
+                | query (${'$'}v0: ID!) {
+                |   userById(id: ${'$'}v0) {
                 |     name
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "ari:cloud:identity::user/1"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
@@ -283,13 +264,17 @@ public class HydrationDeferForwardsErrorsFromEachHydrationTestSnapshot : TestSna
             ExpectedServiceCall(
                 service = "users",
                 query = """
-                | {
-                |   userById(id: "ari:cloud:identity::user/10") {
+                | query (${'$'}v0: ID!) {
+                |   userById(id: ${'$'}v0) {
                 |     name
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "ari:cloud:identity::user/10"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "errors": [

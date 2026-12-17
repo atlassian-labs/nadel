@@ -16,45 +16,27 @@ private suspend fun main() {
 /**
  * This class is generated. Do NOT modify.
  *
- * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots]
+ * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots
  */
 @Suppress("unused")
 public class HydrationDeferInRenamedFieldTestSnapshot : TestSnapshot() {
-    /**
-     * Query
-     *
-     * ```graphql
-     * query {
-     *   issueByKey(key: "GQLGW-1") { # Renamed
-     *     key
-     *     ... @defer {
-     *       assignee {
-     *         name
-     *       }
-     *     }
-     *   }
-     * }
-     * ```
-     *
-     * Variables
-     *
-     * ```json
-     * {}
-     * ```
-     */
     override val calls: List<ExpectedServiceCall> = listOf(
             ExpectedServiceCall(
                 service = "issues",
                 query = """
-                | {
-                |   rename__issueByKey__getIssueByKey: getIssueByKey(key: "GQLGW-1") {
-                |     key
-                |     hydration__assignee__assigneeId: assigneeId
+                | query (${'$'}v0: String!) {
+                |   rename__issueByKey__getIssueByKey: getIssueByKey(key: ${'$'}v0) {
                 |     __typename__hydration__assignee: __typename
+                |     hydration__assignee__assigneeId: assigneeId
+                |     key
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "GQLGW-1"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
@@ -72,13 +54,17 @@ public class HydrationDeferInRenamedFieldTestSnapshot : TestSnapshot() {
             ExpectedServiceCall(
                 service = "users",
                 query = """
-                | {
-                |   userById(id: "ari:cloud:identity::user/1") {
+                | query (${'$'}v0: ID!) {
+                |   userById(id: ${'$'}v0) {
                 |     name
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "ari:cloud:identity::user/1"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
@@ -143,47 +129,29 @@ public class HydrationDeferInRenamedFieldTestSnapshot : TestSnapshot() {
 /**
  * This class is generated. Do NOT modify.
  *
- * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots]
+ * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots
  */
 @Suppress("unused")
 public class HydrationRenamedFieldInDeferTestSnapshot : TestSnapshot() {
-    /**
-     * Query
-     *
-     * ```graphql
-     * query {
-     *   ... @defer {
-     *     issueByKey(key: "GQLGW-1") { # Renamed
-     *       key
-     *         assignee {
-     *           name
-     *         }
-     *     }
-     *   }
-     * }
-     * ```
-     *
-     * Variables
-     *
-     * ```json
-     * {}
-     * ```
-     */
     override val calls: List<ExpectedServiceCall> = listOf(
             ExpectedServiceCall(
                 service = "issues",
                 query = """
-                | {
+                | query (${'$'}v0: String!) {
                 |   ... @defer {
-                |     rename__issueByKey__getIssueByKey: getIssueByKey(key: "GQLGW-1") {
-                |       key
-                |       hydration__assignee__assigneeId: assigneeId
+                |     rename__issueByKey__getIssueByKey: getIssueByKey(key: ${'$'}v0) {
                 |       __typename__hydration__assignee: __typename
+                |       hydration__assignee__assigneeId: assigneeId
+                |       key
                 |     }
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "GQLGW-1"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {},
@@ -213,13 +181,17 @@ public class HydrationRenamedFieldInDeferTestSnapshot : TestSnapshot() {
             ExpectedServiceCall(
                 service = "users",
                 query = """
-                | {
-                |   userById(id: "ari:cloud:identity::user/1") {
+                | query (${'$'}v0: ID!) {
+                |   userById(id: ${'$'}v0) {
                 |     name
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "ari:cloud:identity::user/1"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
@@ -283,45 +255,27 @@ public class HydrationRenamedFieldInDeferTestSnapshot : TestSnapshot() {
 /**
  * This class is generated. Do NOT modify.
  *
- * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots]
+ * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots
  */
 @Suppress("unused")
 public class HydrationDeferInRenamedFieldUsingRenamedFieldTestSnapshot : TestSnapshot() {
-    /**
-     * Query
-     *
-     * ```graphql
-     * query {
-     *   issueByKey(key: "GQLGW-1") { # Renamed
-     *     key
-     *     ... @defer {
-     *       assigneeV2 { # Renamed
-     *         name
-     *       }
-     *     }
-     *   }
-     * }
-     * ```
-     *
-     * Variables
-     *
-     * ```json
-     * {}
-     * ```
-     */
     override val calls: List<ExpectedServiceCall> = listOf(
             ExpectedServiceCall(
                 service = "issues",
                 query = """
-                | {
-                |   rename__issueByKey__getIssueByKey: getIssueByKey(key: "GQLGW-1") {
-                |     key
-                |     hydration__assigneeV2__assigneeId: assigneeId
+                | query (${'$'}v0: String!) {
+                |   rename__issueByKey__getIssueByKey: getIssueByKey(key: ${'$'}v0) {
                 |     __typename__hydration__assigneeV2: __typename
+                |     hydration__assigneeV2__assigneeId: assigneeId
+                |     key
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "GQLGW-1"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
@@ -339,13 +293,17 @@ public class HydrationDeferInRenamedFieldUsingRenamedFieldTestSnapshot : TestSna
             ExpectedServiceCall(
                 service = "users",
                 query = """
-                | {
-                |   rename__quickUser__user_fast: user_fast(id: "ari:cloud:identity::user/1") {
+                | query (${'$'}v0: ID!) {
+                |   rename__quickUser__user_fast: user_fast(id: ${'$'}v0) {
                 |     name
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "ari:cloud:identity::user/1"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
@@ -410,50 +368,26 @@ public class HydrationDeferInRenamedFieldUsingRenamedFieldTestSnapshot : TestSna
 /**
  * This class is generated. Do NOT modify.
  *
- * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots]
+ * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots
  */
 @Suppress("unused")
 public class HydrationDeferInRenamedFieldAndNestedHydrationsTestSnapshot : TestSnapshot() {
-    /**
-     * Query
-     *
-     * ```graphql
-     * query {
-     *   issueByKey(key: "GQLGW-1") { # Renamed
-     *     key
-     *     self { # Hydrate
-     *       self { # Hydrate
-     *         self { # Hydrate
-     *           ... @defer {
-     *             assigneeV2 { # Renamed
-     *               name
-     *             }
-     *           }
-     *         }
-     *       }
-     *     }
-     *   }
-     * }
-     * ```
-     *
-     * Variables
-     *
-     * ```json
-     * {}
-     * ```
-     */
     override val calls: List<ExpectedServiceCall> = listOf(
             ExpectedServiceCall(
                 service = "issues",
                 query = """
-                | {
-                |   rename__issueById__getIssueById: getIssueById(id: "1") {
-                |     hydration__assigneeV2__assigneeId: assigneeId
+                | query (${'$'}v0: ID!) {
+                |   rename__issueById__getIssueById: getIssueById(id: ${'$'}v0) {
                 |     __typename__hydration__assigneeV2: __typename
+                |     hydration__assigneeV2__assigneeId: assigneeId
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "1"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
@@ -470,14 +404,18 @@ public class HydrationDeferInRenamedFieldAndNestedHydrationsTestSnapshot : TestS
             ExpectedServiceCall(
                 service = "issues",
                 query = """
-                | {
-                |   rename__issueById__getIssueById: getIssueById(id: "1") {
-                |     hydration__self__id: id
+                | query (${'$'}v0: ID!) {
+                |   rename__issueById__getIssueById: getIssueById(id: ${'$'}v0) {
                 |     __typename__hydration__self: __typename
+                |     hydration__self__id: id
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "1"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
@@ -494,14 +432,18 @@ public class HydrationDeferInRenamedFieldAndNestedHydrationsTestSnapshot : TestS
             ExpectedServiceCall(
                 service = "issues",
                 query = """
-                | {
-                |   rename__issueById__getIssueById: getIssueById(id: "1") {
-                |     hydration__self__id: id
+                | query (${'$'}v0: ID!) {
+                |   rename__issueById__getIssueById: getIssueById(id: ${'$'}v0) {
                 |     __typename__hydration__self: __typename
+                |     hydration__self__id: id
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "1"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
@@ -518,15 +460,19 @@ public class HydrationDeferInRenamedFieldAndNestedHydrationsTestSnapshot : TestS
             ExpectedServiceCall(
                 service = "issues",
                 query = """
-                | {
-                |   rename__issueByKey__getIssueByKey: getIssueByKey(key: "GQLGW-1") {
+                | query (${'$'}v0: String!) {
+                |   rename__issueByKey__getIssueByKey: getIssueByKey(key: ${'$'}v0) {
+                |     __typename__hydration__self: __typename
+                |     hydration__self__id: id
                 |     key
-                |     hydration__self__id: id
-                |     __typename__hydration__self: __typename
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "GQLGW-1"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
@@ -544,13 +490,17 @@ public class HydrationDeferInRenamedFieldAndNestedHydrationsTestSnapshot : TestS
             ExpectedServiceCall(
                 service = "users",
                 query = """
-                | {
-                |   rename__quickUser__user_fast: user_fast(id: "ari:cloud:identity::user/1") {
+                | query (${'$'}v0: ID!) {
+                |   rename__quickUser__user_fast: user_fast(id: ${'$'}v0) {
                 |     name
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "ari:cloud:identity::user/1"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
@@ -612,50 +562,26 @@ public class HydrationDeferInRenamedFieldAndNestedHydrationsTestSnapshot : TestS
 /**
  * This class is generated. Do NOT modify.
  *
- * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots]
+ * Refer to [graphql.nadel.tests.next.UpdateTestSnapshots
  */
 @Suppress("unused")
 public class RenamedFieldInsideNestedHydrationsInsideDeferTestSnapshot : TestSnapshot() {
-    /**
-     * Query
-     *
-     * ```graphql
-     * query {
-     *   issueByKey(key: "GQLGW-1") { # Renamed
-     *     key
-     *     ... @defer {
-     *       self { # Hydrate
-     *         self { # Hydrate
-     *           self { # Hydrate
-     *               assigneeV2 { # Renamed
-     *                 name
-     *               }
-     *           }
-     *         }
-     *       }
-     *     }
-     *   }
-     * }
-     * ```
-     *
-     * Variables
-     *
-     * ```json
-     * {}
-     * ```
-     */
     override val calls: List<ExpectedServiceCall> = listOf(
             ExpectedServiceCall(
                 service = "issues",
                 query = """
-                | {
-                |   rename__issueById__getIssueById: getIssueById(id: "1") {
-                |     hydration__assigneeV2__assigneeId: assigneeId
+                | query (${'$'}v0: ID!) {
+                |   rename__issueById__getIssueById: getIssueById(id: ${'$'}v0) {
                 |     __typename__hydration__assigneeV2: __typename
+                |     hydration__assigneeV2__assigneeId: assigneeId
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "1"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
@@ -672,14 +598,18 @@ public class RenamedFieldInsideNestedHydrationsInsideDeferTestSnapshot : TestSna
             ExpectedServiceCall(
                 service = "issues",
                 query = """
-                | {
-                |   rename__issueById__getIssueById: getIssueById(id: "1") {
-                |     hydration__self__id: id
+                | query (${'$'}v0: ID!) {
+                |   rename__issueById__getIssueById: getIssueById(id: ${'$'}v0) {
                 |     __typename__hydration__self: __typename
+                |     hydration__self__id: id
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "1"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
@@ -696,14 +626,18 @@ public class RenamedFieldInsideNestedHydrationsInsideDeferTestSnapshot : TestSna
             ExpectedServiceCall(
                 service = "issues",
                 query = """
-                | {
-                |   rename__issueById__getIssueById: getIssueById(id: "1") {
-                |     hydration__self__id: id
+                | query (${'$'}v0: ID!) {
+                |   rename__issueById__getIssueById: getIssueById(id: ${'$'}v0) {
                 |     __typename__hydration__self: __typename
+                |     hydration__self__id: id
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "1"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
@@ -720,15 +654,19 @@ public class RenamedFieldInsideNestedHydrationsInsideDeferTestSnapshot : TestSna
             ExpectedServiceCall(
                 service = "issues",
                 query = """
-                | {
-                |   rename__issueByKey__getIssueByKey: getIssueByKey(key: "GQLGW-1") {
+                | query (${'$'}v0: String!) {
+                |   rename__issueByKey__getIssueByKey: getIssueByKey(key: ${'$'}v0) {
+                |     __typename__hydration__self: __typename
+                |     hydration__self__id: id
                 |     key
-                |     hydration__self__id: id
-                |     __typename__hydration__self: __typename
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "GQLGW-1"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {
@@ -746,13 +684,17 @@ public class RenamedFieldInsideNestedHydrationsInsideDeferTestSnapshot : TestSna
             ExpectedServiceCall(
                 service = "users",
                 query = """
-                | {
-                |   rename__quickUser__user_fast: user_fast(id: "ari:cloud:identity::user/1") {
+                | query (${'$'}v0: ID!) {
+                |   rename__quickUser__user_fast: user_fast(id: ${'$'}v0) {
                 |     name
                 |   }
                 | }
                 """.trimMargin(),
-                variables = "{}",
+                variables = """
+                | {
+                |   "v0": "ari:cloud:identity::user/1"
+                | }
+                """.trimMargin(),
                 result = """
                 | {
                 |   "data": {

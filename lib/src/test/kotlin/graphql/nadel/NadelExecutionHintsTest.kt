@@ -1,6 +1,7 @@
 package graphql.nadel
 
 import graphql.nadel.hints.NadelBatchNamespacedRootFieldsHint
+import graphql.nadel.hints.NadelNamespacedSubscriptionTypenameHint
 import graphql.nadel.test.mock
 import kotlin.test.Test
 import kotlin.test.assertFalse
@@ -64,5 +65,27 @@ class NadelExecutionHintsTest {
         assertFalse(copiedHints.batchNamespacedRootFields(excludedService))
         assertFalse(hints.batchRootFields())
         assertTrue(copiedHints.batchRootFields())
+    }
+
+    @Test
+    fun `namespaced subscription typename defaults to disabled`() {
+        val hints = NadelExecutionHints.newHints().build()
+
+        assertFalse(hints.namespacedSubscriptionTypename())
+    }
+
+    @Test
+    fun `toBuilder preserves the namespaced subscription typename hint`() {
+        val hint = NadelNamespacedSubscriptionTypenameHint { true }
+        val hints = NadelExecutionHints.newHints()
+            .namespacedSubscriptionTypename(hint)
+            .build()
+
+        val copiedHints = hints.toBuilder()
+            .batchRootFields { true }
+            .build()
+
+        assertSame(hint, copiedHints.namespacedSubscriptionTypename)
+        assertTrue(copiedHints.namespacedSubscriptionTypename())
     }
 }

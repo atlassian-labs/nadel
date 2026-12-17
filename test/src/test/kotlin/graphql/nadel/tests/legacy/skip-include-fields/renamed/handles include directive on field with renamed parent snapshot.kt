@@ -26,7 +26,7 @@ public class `handles include directive on field with renamed parent snapshot` :
                 query = """
                 | {
                 |   rename__foo__bar: bar {
-                |     __typename__skip_include____skip: __typename
+                |     __nadel_placeholder: __typename
                 |   }
                 | }
                 """.trimMargin(),
@@ -35,7 +35,7 @@ public class `handles include directive on field with renamed parent snapshot` :
                 | {
                 |   "data": {
                 |     "rename__foo__bar": {
-                |       "__typename__skip_include____skip": "Foo"
+                |       "__nadel_placeholder": "Foo"
                 |     }
                 |   }
                 | }
