@@ -22,10 +22,6 @@ data class NadelOverallExecutionBlueprint(
      * Experimental. Trying to fix service type ownership problem.
      */
     private val reachableUnderlyingTypeNamesByService: Map<Service, Set<String>>,
-    /**
-     * Experimental. Trying to fix service type ownership problem.
-     */
-    private val reducedUnderlyingTypeNamesByService: Map<Service, Set<String>>,
     private val overallTypeNamesByService: Map<Service, Set<String>>,
     private val underlyingBlueprints: Map<String, NadelUnderlyingExecutionBlueprint>,
     private val coordinatesToService: Map<FieldCoordinates, Service>,
@@ -41,14 +37,6 @@ data class NadelOverallExecutionBlueprint(
      */
     fun getReachableUnderlyingTypeNamesForService(service: Service): Set<String> {
         return reachableUnderlyingTypeNamesByService[service]
-            ?: throw IllegalArgumentException("How could service ${service.name} not exist?")
-    }
-
-    /**
-     * Experimental. Trying to fix service type ownership problem.
-     */
-    fun getReducedUnderlyingTypeNamesForService(service: Service): Set<String> {
-        return reducedUnderlyingTypeNamesByService[service]
             ?: throw IllegalArgumentException("How could service ${service.name} not exist?")
     }
 

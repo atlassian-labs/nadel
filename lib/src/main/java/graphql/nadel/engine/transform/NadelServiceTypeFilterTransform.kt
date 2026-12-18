@@ -96,44 +96,19 @@ class NadelServiceTypeFilterTransform : NadelTransform<State> {
         // elements from the underlying schema
         val underlyingTypeNamesOwnedByService = executionBlueprint.getUnderlyingTypeNamesForService(service)
 
-        val shadow = executionContext.hints.shadowUnderlyingTypeNameInvestigation(executionContext)
-        val useReachableUnderlyingServiceTypes = executionContext.hints.useReachableUnderlyingServiceTypes(service)
         val disableSharedTypes = executionContext.hints.disableSharedTypes(service)
 
         fun checkSharedTypes(objectTypeName: String): Boolean {
             return if (disableSharedTypes) {
                 false
             } else {
-                val result = executionContext.hints.sharedTypeRenames(service)
+                executionContext.hints.sharedTypeRenames(service)
                     && executionBlueprint.getUnderlyingTypeName(objectTypeName) in underlyingTypeNamesOwnedByService
-                if (result && shadow) {
-                    executionContext.hooks.reportSharedTypeDecisionImpact(executionContext, service, objectTypeName)
-                }
-                result
             }
         }
 
         fun checkUnderlyingType(objectTypeName: String): Boolean {
-            return if (useReachableUnderlyingServiceTypes) {
-                objectTypeName in executionBlueprint.getReachableUnderlyingTypeNamesForService(service)
-            } else {
-                val result = objectTypeName in underlyingTypeNamesOwnedByService
-                if (shadow) {
-                    val reachableUnderlyingTypeNameCheck =
-                        objectTypeName in executionBlueprint.getReachableUnderlyingTypeNamesForService(service)
-                    val reducedUnderlyingTypeNameCheck =
-                        objectTypeName in executionBlueprint.getReducedUnderlyingTypeNamesForService(service)
-                    if (result != reachableUnderlyingTypeNameCheck) {
-                        executionContext.hooks
-                            .reportReachableTypeDecisionInconsistency(executionContext, service, objectTypeName)
-                    }
-                    if (result != reducedUnderlyingTypeNameCheck) {
-                        executionContext.hooks
-                            .reportReducedTypeDecisionInconsistency(executionContext, service, objectTypeName)
-                    }
-                }
-                result
-            }
+            return objectTypeName in executionBlueprint.getReachableUnderlyingTypeNamesForService(service)
         }
 
         // Assume for most cases there aren't foreign types so there is no point filtering to a new List

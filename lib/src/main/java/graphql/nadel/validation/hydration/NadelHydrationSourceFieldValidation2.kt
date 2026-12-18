@@ -18,9 +18,6 @@ import graphql.normalized.ExecutableNormalizedField
 import graphql.schema.GraphQLInputObjectType
 import graphql.schema.GraphQLObjectType
 
-/**
- * Forked version of [NadelHydrationSourceFieldValidation] that has new functionality so we can feature flag the code.
- */
 internal class NadelHydrationSourceFieldValidation2 {
     context(NadelValidationContext, NadelHydrationValidationContext)
     fun getSourceFields(

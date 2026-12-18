@@ -4,7 +4,6 @@ import graphql.nadel.validation.hydration.NadelDefaultHydrationDefinitionValidat
 import graphql.nadel.validation.hydration.NadelHydrationArgumentTypeValidation
 import graphql.nadel.validation.hydration.NadelHydrationArgumentValidation
 import graphql.nadel.validation.hydration.NadelHydrationConditionValidation
-import graphql.nadel.validation.hydration.NadelHydrationSourceFieldValidation
 import graphql.nadel.validation.hydration.NadelHydrationSourceFieldValidation2
 import graphql.nadel.validation.hydration.NadelHydrationValidation
 import graphql.nadel.validation.hydration.NadelHydrationVirtualTypeValidation
@@ -48,7 +47,6 @@ abstract class NadelSchemaValidationFactory {
     private val hydrationArgumentTypeValidation = NadelHydrationArgumentTypeValidation(typeWrappingValidation)
     private val hydrationArgumentValidation = NadelHydrationArgumentValidation(hydrationArgumentTypeValidation)
     private val hydrationConditionValidation = NadelHydrationConditionValidation()
-    private val hydrationSourceFieldValidation = NadelHydrationSourceFieldValidation()
     private val hydrationSourceFieldValidation2 = NadelHydrationSourceFieldValidation2()
     private val hydrationVirtualTypeValidation = NadelHydrationVirtualTypeValidation()
 
@@ -57,7 +55,6 @@ abstract class NadelSchemaValidationFactory {
     private val hydrationValidation = NadelHydrationValidation(
         argumentValidation = hydrationArgumentValidation,
         conditionValidation = hydrationConditionValidation,
-        sourceFieldValidation = hydrationSourceFieldValidation,
         sourceFieldValidation2 = hydrationSourceFieldValidation2,
         virtualTypeValidation = hydrationVirtualTypeValidation,
     )

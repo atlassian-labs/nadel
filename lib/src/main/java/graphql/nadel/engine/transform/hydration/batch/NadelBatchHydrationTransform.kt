@@ -92,13 +92,9 @@ internal class NadelBatchHydrationTransform(
                 null
             },
             artificialFields = state.instructionsByObjectTypeNames
-                .flatMap { (objectTypeName, instructions) ->
+                .flatMap { (_, instructions) ->
                     NadelHydrationFieldsBuilder.makeRequiredSourceFields(
-                        hints = executionContext.hints,
-                        service = service,
-                        executionBlueprint = executionBlueprint,
                         aliasHelper = state.aliasHelper,
-                        objectTypeName = objectTypeName,
                         instructions = instructions
                     )
                 }

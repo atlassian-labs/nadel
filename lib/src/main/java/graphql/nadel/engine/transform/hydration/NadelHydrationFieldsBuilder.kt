@@ -1,28 +1,21 @@
 package graphql.nadel.engine.transform.hydration
 
-import graphql.nadel.NadelExecutionHints
-import graphql.nadel.Service
-import graphql.nadel.engine.NadelExecutionContext
 import graphql.nadel.engine.blueprint.NadelBatchHydrationFieldInstruction
 import graphql.nadel.engine.blueprint.NadelGenericHydrationInstruction
 import graphql.nadel.engine.blueprint.NadelHydrationFieldInstruction
 import graphql.nadel.engine.blueprint.NadelOverallExecutionBlueprint
 import graphql.nadel.engine.blueprint.hydration.NadelHydrationArgument
-import graphql.nadel.engine.transform.GraphQLObjectTypeName
 import graphql.nadel.engine.transform.artificial.NadelAliasHelper
 import graphql.nadel.engine.transform.hydration.batch.NadelBatchHydrationObjectIdFieldBuilder.makeObjectIdFields
 import graphql.nadel.engine.transform.query.NFUtil
 import graphql.nadel.engine.transform.result.json.JsonNode
 import graphql.nadel.engine.util.deepClone
-import graphql.nadel.engine.util.resolveObjectTypes
 import graphql.nadel.engine.util.toBuilder
-import graphql.nadel.engine.util.unwrapAll
 import graphql.normalized.ExecutableNormalizedField
 import graphql.normalized.NormalizedInputValue
 
 internal object NadelHydrationFieldsBuilder {
     fun makeBackingQueries(
-        executionContext: NadelExecutionContext,
         instruction: NadelHydrationFieldInstruction,
         aliasHelper: NadelAliasHelper,
         virtualField: ExecutableNormalizedField,
@@ -40,13 +33,7 @@ internal object NadelHydrationFieldsBuilder {
                 makeBackingQueries(
                     instruction = instruction,
                     fieldArguments = args,
-                    fieldChildren = deepClone(
-                        if (executionContext.hints.hydrationFilterObjectTypes()) {
-                            filterChildren(instruction, virtualField.children)
-                        } else {
-                            virtualField.children
-                        }
-                    ),
+                    fieldChildren = deepClone(filterChildren(instruction, virtualField.children)),
                     executionBlueprint = executionBlueprint,
                 )
             }
@@ -60,37 +47,14 @@ internal object NadelHydrationFieldsBuilder {
     }
 
     fun makeBatchBackingQueries(
-        executionHints: NadelExecutionHints,
         executionBlueprint: NadelOverallExecutionBlueprint,
         instruction: NadelBatchHydrationFieldInstruction,
         aliasHelper: NadelAliasHelper,
         virtualField: ExecutableNormalizedField,
         argBatches: List<Map<NadelHydrationArgument, NormalizedInputValue>>,
     ): List<ExecutableNormalizedField> {
-        val fieldChildren = if (executionHints.hydrationFilterObjectTypes()) {
-            deepClone(fields = filterChildren(instruction, virtualField.children)) +
-                makeObjectIdFields(executionBlueprint, aliasHelper, instruction)
-        } else {
-            val backingFieldOverallObjectTypeNames =
-                getBackingFieldOverallObjectTypenames(instruction, executionBlueprint)
-            deepClone(fields = virtualField.children)
-                .mapNotNull { childField ->
-                    val objectTypesAreNotReturnedByBackingField =
-                        backingFieldOverallObjectTypeNames.none { it in childField.objectTypeNames }
-
-                    if (objectTypesAreNotReturnedByBackingField) {
-                        null
-                    } else {
-                        childField.toBuilder()
-                            .clearObjectTypesNames()
-                            .objectTypeNames(childField.objectTypeNames.filter { it in backingFieldOverallObjectTypeNames })
-                            .build()
-                    }
-                }
-                .let { children ->
-                    children + makeObjectIdFields(executionBlueprint, aliasHelper, instruction)
-                }
-        }
+        val fieldChildren = deepClone(fields = filterChildren(instruction, virtualField.children)) +
+            makeObjectIdFields(executionBlueprint, aliasHelper, instruction)
 
         return argBatches.map { argBatch ->
             makeBackingQueries(
@@ -124,63 +88,17 @@ internal object NadelHydrationFieldsBuilder {
             }
     }
 
-    @Deprecated("Will be removed once NadelHydrationFilterObjectTypesHint is rolled out")
-    private fun getBackingFieldOverallObjectTypenames(
-        instruction: NadelBatchHydrationFieldInstruction,
-        executionBlueprint: NadelOverallExecutionBlueprint,
-    ): Set<String> {
-        val overallTypeName = instruction.backingFieldDef.type.unwrapAll().name
-
-        val overallType = executionBlueprint.engineSchema.getType(overallTypeName)
-            ?: error("Unable to find overall type $overallTypeName")
-
-        val backingFieldOverallObjectTypes = resolveObjectTypes(executionBlueprint.engineSchema, overallType) { type ->
-            error("Unable to resolve to object type: $type")
-        }
-
-        return backingFieldOverallObjectTypes
-            .asSequence()
-            .map { it.name }
-            .toSet()
-    }
-
     fun makeRequiredSourceFields(
-        hints: NadelExecutionHints,
-        service: Service,
-        executionBlueprint: NadelOverallExecutionBlueprint,
         aliasHelper: NadelAliasHelper,
-        objectTypeName: GraphQLObjectTypeName,
         instructions: List<NadelGenericHydrationInstruction>,
     ): List<ExecutableNormalizedField> {
-        if (hints.hydrationExecutableSourceFields(service)) {
-            return instructions
-                .asSequence()
-                .flatMap {
-                    it.executableSourceFields
-                }
-                .map {
-                    aliasHelper.toArtificial(it)
-                }
-                .toList()
-        }
-
-        val underlyingTypeName = executionBlueprint.getUnderlyingTypeName(service, overallTypeName = objectTypeName)
-        val underlyingObjectType = service.underlyingSchema.getObjectType(underlyingTypeName)
-            ?: error("No underlying object type")
-
         return instructions
             .asSequence()
-            .flatMap { it.sourceFields }
+            .flatMap {
+                it.executableSourceFields
+            }
             .map {
-                aliasHelper.toArtificial(
-                    NFUtil.createField(
-                        schema = service.underlyingSchema,
-                        parentType = underlyingObjectType,
-                        queryPathToField = it,
-                        fieldArguments = emptyMap(),
-                        fieldChildren = emptyList(), // This must be a leaf node
-                    ),
-                )
+                aliasHelper.toArtificial(it)
             }
             .toList()
     }

@@ -1,6 +1,5 @@
 package graphql.nadel.tests.next.fixtures.hydration
 
-import graphql.nadel.NadelExecutionHints
 import graphql.nadel.tests.next.NadelIntegrationTest
 
 /**
@@ -143,9 +142,4 @@ class HydrationNestedObjectInputTest : NadelIntegrationTest(
             },
         ),
     ),
-) {
-    override fun makeExecutionHints(): NadelExecutionHints.Builder {
-        return super.makeExecutionHints()
-            .hydrationExecutableSourceFields { true }
-    }
-}
+)

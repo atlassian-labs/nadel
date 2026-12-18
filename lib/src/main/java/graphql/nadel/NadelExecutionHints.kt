@@ -7,13 +7,9 @@ import graphql.nadel.hints.NadelBatchRootFieldsHint
 import graphql.nadel.hints.NadelDeferSupportHint
 import graphql.nadel.hints.NadelDisableSharedTypesHint
 import graphql.nadel.hints.NadelExecuteOnEngineSchemaHint
-import graphql.nadel.hints.NadelHydrationExecutableSourceFields
-import graphql.nadel.hints.NadelHydrationFilterObjectTypesHint
 import graphql.nadel.hints.NadelLegacyDeferMergingHint
 import graphql.nadel.hints.NadelNamespacedSubscriptionTypenameHint
 import graphql.nadel.hints.NadelNewQueryFactoryHint
-import graphql.nadel.hints.NadelReachableUnderlyingServiceTypesHint
-import graphql.nadel.hints.NadelShadowUnderlyingTypeNameInvestigation
 import graphql.nadel.hints.NadelSharedTypeRenamesHint
 
 data class NadelExecutionHints(
@@ -22,11 +18,7 @@ data class NadelExecutionHints(
     val sharedTypeRenames: NadelSharedTypeRenamesHint,
     val executeOnEngineSchema: NadelExecuteOnEngineSchemaHint,
     val newQueryFactory: NadelNewQueryFactoryHint,
-    val hydrationFilterObjectTypes: NadelHydrationFilterObjectTypesHint,
-    val hydrationExecutableSourceFields: NadelHydrationExecutableSourceFields,
-    val shadowUnderlyingTypeNameInvestigation: NadelShadowUnderlyingTypeNameInvestigation,
     val disableSharedTypes: NadelDisableSharedTypesHint,
-    val useReachableUnderlyingServiceTypes: NadelReachableUnderlyingServiceTypesHint,
     val batchRootFields: NadelBatchRootFieldsHint,
     val batchNamespacedRootFields: NadelBatchNamespacedRootFieldsHint,
     val leaveServiceResultAloneHint : NadelLeaveServiceResultAloneHint,
@@ -50,11 +42,7 @@ data class NadelExecutionHints(
         private var sharedTypeRenames = NadelSharedTypeRenamesHint { false }
         private var executeOnEngineSchema = NadelExecuteOnEngineSchemaHint { false }
         private var newQueryFactory = NadelNewQueryFactoryHint { false }
-        private var hydrationFilterObjectTypes = NadelHydrationFilterObjectTypesHint { false }
-        private var hydrationExecutableSourceFields = NadelHydrationExecutableSourceFields { false }
-        private var shadowUnderlyingTypeNameInvestigation = NadelShadowUnderlyingTypeNameInvestigation { false }
         private var disableSharedTypes = NadelDisableSharedTypesHint { false }
-        private var useReachableUnderlyingServiceTypes = NadelReachableUnderlyingServiceTypesHint { false }
         private var batchRootFields = NadelBatchRootFieldsHint { false }
         private var batchNamespacedRootFields = NadelBatchNamespacedRootFieldsHint { false }
         private var leaveServiceResultAloneHint = NadelLeaveServiceResultAloneHint { false }
@@ -70,11 +58,7 @@ data class NadelExecutionHints(
             sharedTypeRenames = nadelExecutionHints.sharedTypeRenames
             executeOnEngineSchema = nadelExecutionHints.executeOnEngineSchema
             newQueryFactory = nadelExecutionHints.newQueryFactory
-            hydrationFilterObjectTypes = nadelExecutionHints.hydrationFilterObjectTypes
-            hydrationExecutableSourceFields = nadelExecutionHints.hydrationExecutableSourceFields
-            shadowUnderlyingTypeNameInvestigation = nadelExecutionHints.shadowUnderlyingTypeNameInvestigation
             disableSharedTypes = nadelExecutionHints.disableSharedTypes
-            useReachableUnderlyingServiceTypes = nadelExecutionHints.useReachableUnderlyingServiceTypes
             batchRootFields = nadelExecutionHints.batchRootFields
             batchNamespacedRootFields = nadelExecutionHints.batchNamespacedRootFields
             leaveServiceResultAloneHint = nadelExecutionHints.leaveServiceResultAloneHint
@@ -107,28 +91,8 @@ data class NadelExecutionHints(
             return this
         }
 
-        fun hydrationFilterObjectTypes(flag: NadelHydrationFilterObjectTypesHint): Builder {
-            hydrationFilterObjectTypes = flag
-            return this
-        }
-
-        fun hydrationExecutableSourceFields(flag: NadelHydrationExecutableSourceFields): Builder {
-            hydrationExecutableSourceFields = flag
-            return this
-        }
-
-        fun shadowUnderlyingTypeNameInvestigation(flag: NadelShadowUnderlyingTypeNameInvestigation): Builder {
-            shadowUnderlyingTypeNameInvestigation = flag
-            return this
-        }
-
         fun disableSharedTypes(flag: NadelDisableSharedTypesHint): Builder {
             disableSharedTypes = flag
-            return this
-        }
-
-        fun useReachableUnderlyingServiceTypes(flag: NadelReachableUnderlyingServiceTypesHint): Builder {
-            useReachableUnderlyingServiceTypes = flag
             return this
         }
 
@@ -165,11 +129,7 @@ data class NadelExecutionHints(
                 sharedTypeRenames,
                 executeOnEngineSchema,
                 newQueryFactory,
-                hydrationFilterObjectTypes,
-                hydrationExecutableSourceFields,
-                shadowUnderlyingTypeNameInvestigation,
                 disableSharedTypes,
-                useReachableUnderlyingServiceTypes,
                 batchRootFields,
                 batchNamespacedRootFields,
                 leaveServiceResultAloneHint,

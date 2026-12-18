@@ -141,27 +141,6 @@ interface NadelExecutionHooks {
             }
         }
     }
-
-    fun reportSharedTypeDecisionImpact(
-        executionContext: NadelExecutionContext,
-        service: Service,
-        objectTypeName: String,
-    ) {
-    }
-
-    fun reportReachableTypeDecisionInconsistency(
-        executionContext: NadelExecutionContext,
-        service: Service,
-        objectTypeName: String,
-    ) {
-    }
-
-    fun reportReducedTypeDecisionInconsistency(
-        executionContext: NadelExecutionContext,
-        service: Service,
-        objectTypeName: String,
-    ) {
-    }
 }
 
 /**

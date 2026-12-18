@@ -82,7 +82,6 @@ internal data class NadelHydrationValidationContext(
 class NadelHydrationValidation internal constructor(
     private val argumentValidation: NadelHydrationArgumentValidation,
     private val conditionValidation: NadelHydrationConditionValidation,
-    private val sourceFieldValidation: NadelHydrationSourceFieldValidation,
     private val sourceFieldValidation2: NadelHydrationSourceFieldValidation2,
     private val virtualTypeValidation: NadelHydrationVirtualTypeValidation,
 ) {
@@ -265,8 +264,6 @@ class NadelHydrationValidation internal constructor(
     ): NadelSchemaValidationResult {
         val hydrationStrategy = validateNonBatchHydrationStrategy(arguments)
             .onError { return it }
-        val sourceFields = sourceFieldValidation.getSourceFields(arguments, hydrationCondition)
-            .onError { return it }
         val executableSourceFields =
             sourceFieldValidation2.getSourceFields(arguments, hydrationCondition)
                 .onError { return it }
@@ -282,7 +279,6 @@ class NadelHydrationValidation internal constructor(
                 queryPathToBackingField = NadelQueryPath(hydrationDefinition.backingField),
                 backingFieldArguments = arguments,
                 timeout = hydrationDefinition.timeout,
-                sourceFields = sourceFields,
                 executableSourceFields = executableSourceFields,
                 backingFieldDef = backingField,
                 backingFieldReturnsObjectTypeNames = getReturnsObjectTypeNames(backingField, virtualTypeContext),
@@ -346,10 +342,6 @@ class NadelHydrationValidation internal constructor(
         val matchStrategy = validateBatchMatchingStrategy()
             .onError { return it }
 
-        val sourceFields =
-            sourceFieldValidation.getBatchHydrationSourceFields(arguments, matchStrategy, hydrationCondition)
-                .onError { return it }
-
         val executableSourceFields =
             sourceFieldValidation2.getBatchHydrationSourceFields(arguments, matchStrategy, hydrationCondition)
                 .onError { return it }
@@ -363,7 +355,6 @@ class NadelHydrationValidation internal constructor(
                 queryPathToBackingField = NadelQueryPath(hydrationDefinition.backingField),
                 backingFieldArguments = arguments,
                 timeout = hydrationDefinition.timeout,
-                sourceFields = sourceFields,
                 executableSourceFields = executableSourceFields,
                 backingFieldDef = backingField,
                 backingFieldContainer = backingFieldContainer,

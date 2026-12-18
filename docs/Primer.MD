@@ -254,7 +254,7 @@ data class NadelHydrationFieldInstruction(
     val backingFieldDef: GraphQLFieldDefinition, // Schema definition for users.friendById
     val backingFieldArguments: List<NadelHydrationArgument>, // [{ name: "ids" value: "$source.friendId" }]
     val timeout: Int, // 1000ms
-    val sourceFields: List<NadelQueryPath>, // friendId
+    val executableSourceFields: List<ExecutableNormalizedField>, // friendId
     val hydrationStrategy: NadelHydrationStrategy,
 ) : NadelFieldInstruction()
 ```

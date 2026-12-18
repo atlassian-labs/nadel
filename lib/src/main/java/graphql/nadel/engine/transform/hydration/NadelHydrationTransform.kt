@@ -122,13 +122,9 @@ internal class NadelHydrationTransform(
                 null
             },
             artificialFields = state.instructionsByObjectTypeNames
-                .flatMap { (typeName, instruction) ->
+                .flatMap { (_, instruction) ->
                     NadelHydrationFieldsBuilder.makeRequiredSourceFields(
-                        hints = executionContext.hints,
-                        service = service,
-                        executionBlueprint = executionBlueprint,
                         aliasHelper = state.aliasHelper,
-                        objectTypeName = typeName,
                         instructions = instruction,
                     )
                 }
@@ -335,7 +331,6 @@ internal class NadelHydrationTransform(
             }
 
         val backingQueries = NadelHydrationFieldsBuilder.makeBackingQueries(
-            executionContext = executionContext,
             instruction = instruction,
             aliasHelper = state.aliasHelper,
             virtualField = virtualField,

@@ -85,10 +85,6 @@ internal class NadelReachableServiceTypesResult(
      * Experimental. Trying to fix service type ownership problem.
      */
     val reachableUnderlyingTypeNames: Set<String>,
-    /**
-     * Experimental. Trying to fix service type ownership problem.
-     */
-    val reducedUnderlyingTypeNames: Set<String>,
     val overallTypeNames: Set<String>,
 ) : NadelSchemaValidationResult, NadelServiceValidationResult {
     override val isError: Boolean = false
