@@ -3,9 +3,9 @@ package graphql.nadel.query
 import graphql.introspection.Introspection.TypeNameMetaFieldDef
 import graphql.language.VariableDefinition
 import graphql.nadel.engine.util.JsonMap
-import graphql.nadel.engine.util.fastFlatten
+import graphql.nadel.engine.util.fastAll
+import graphql.nadel.engine.util.fastAny
 import graphql.nadel.engine.util.fastForEach
-import graphql.nadel.engine.util.fastMapNotNull
 import graphql.nadel.query.argument.NadelArgument
 import graphql.normalized.ExecutableNormalizedField
 import graphql.schema.GraphQLSchema
@@ -45,9 +45,9 @@ data class NadelField(
             return null
         }
 
-        val children = children.values.fastFlatten().fastMapNotNull {
+        val children = children.values.asSequence().flatten().mapNotNull {
             it.makeLegacyExecutable(variables, onMaterialized)
-        }.ifEmpty {
+        }.toList().ifEmpty {
             if (children.isNotEmpty()) {
                 listOf(
                     makeTypeNameField(
@@ -125,8 +125,8 @@ data class NadelField(
                 fields === otherFields -> true
                 fields.size != otherFields.size -> false
                 fields.size == 1 -> fields.single().mergeChildEquals(otherFields.single())
-                else -> fields.all { field ->
-                    otherFields.any { candidate ->
+                else -> fields.fastAll { field ->
+                    otherFields.fastAny { candidate ->
                         field.mergeChildEquals(candidate)
                     }
                 }
@@ -166,7 +166,7 @@ data class NadelField(
         var childrenHash = 0
         for ((resultKey, fields) in children) {
             var fieldsHash = 0
-            for (field in fields) {
+            fields.fastForEach { field ->
                 fieldsHash += if (field.narrowedObjectTypeNames) field.hashCode() else field.mergeHashCode
             }
             childrenHash += resultKey.hashCode() xor fieldsHash
