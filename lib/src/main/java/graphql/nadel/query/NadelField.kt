@@ -3,6 +3,13 @@ package graphql.nadel.query
 import graphql.introspection.Introspection.TypeNameMetaFieldDef
 import graphql.language.VariableDefinition
 import graphql.nadel.engine.util.JsonMap
+import graphql.nadel.engine.util.alsoIf
+import graphql.nadel.engine.util.fastAll
+import graphql.nadel.engine.util.fastAny
+import graphql.nadel.engine.util.fastFlatten
+import graphql.nadel.engine.util.fastForEach
+import graphql.nadel.engine.util.fastMapNotNull
+import graphql.nadel.engine.util.fastMapValuesNotNull
 import graphql.nadel.query.argument.NadelArgument
 import graphql.normalized.ExecutableNormalizedField
 import graphql.schema.GraphQLSchema
@@ -27,6 +34,16 @@ data class NadelField(
 
     private val hash = 31 * mergeHashCode + objectTypeNames.hashCode()
 
+    @Volatile
+    private var _objectTypeNameList: List<String>? = null
+    private val objectTypeNameList: List<String>
+        get() = _objectTypeNameList ?: objectTypeNames.toList().also { _objectTypeNameList = it }
+
+    @Volatile
+    private var _childrenList: List<NadelField>? = null
+    private val childrenList: List<NadelField>
+        get() = _childrenList ?: children.values.fastFlatten().also { _childrenList = it }
+
     val resultKey: String
         get() = alias ?: fieldName
 
@@ -42,53 +59,58 @@ data class NadelField(
             return null
         }
 
-        val children = children.values.asSequence().flatten().mapNotNull {
-            it.makeLegacyExecutable(variables, onMaterialized)
-        }.toList().ifEmpty {
-            if (children.isNotEmpty()) {
+        return ExecutableNormalizedField.newNormalizedField()
+            .objectTypeNames(objectTypeNameList)
+            .fieldName(fieldName)
+            .alias(alias)
+            .level(level)
+            .alsoIf(arguments.isNotEmpty()) { builder ->
+                builder.normalizedArguments(
+                    arguments.fastMapValuesNotNull { (_, arg) ->
+                        arg.makeExecutable(variables)
+                    },
+                )
+            }
+            .alsoIf(children.isNotEmpty()) { builder ->
+                builder.children(makeLegacyExecutableChildren(variables, onMaterialized))
+            }
+            .alsoIf(deferredExecutions.isNotEmpty()) { builder ->
+                builder.deferredExecutions(
+                    deferredExecutions.mapNotNullTo(LinkedHashSet()) {
+                        if (deferredExecutionConditions[it]?.evaluate(variables) == false) {
+                            null
+                        } else {
+                            it.makeExecutable(variables)
+                        }
+                    },
+                )
+            }
+            .build()
+            .also { self ->
+                self.children.fastForEach { child ->
+                    child.replaceParent(self)
+                }
+                onMaterialized(this, self)
+            }
+    }
+
+    private fun makeLegacyExecutableChildren(
+        variables: JsonMap,
+        onMaterialized: (NadelField, ExecutableNormalizedField) -> Unit,
+    ): List<ExecutableNormalizedField> {
+        return childrenList
+            .fastMapNotNull { field ->
+                field.makeLegacyExecutable(variables, onMaterialized)
+            }
+            .ifEmpty {
                 listOf(
                     makeTypeNameField(
                         schema = schema,
-                        objectTypeNames = children.values.first().first().objectTypeNames,
+                        objectTypeNames = childrenList[0].objectTypeNames,
                         alias = placeholderTypenameField,
                         level = level + 1,
                     ).makeLegacyExecutable(emptyMap(), onMaterialized)!!,
                 )
-            } else {
-                emptyList()
-            }
-        }
-
-        return ExecutableNormalizedField.newNormalizedField()
-            .objectTypeNames(objectTypeNames.toList())
-            .fieldName(fieldName)
-            .alias(alias)
-            .normalizedArguments(
-                arguments
-                    .asSequence()
-                    .mapNotNull { (name, arg) ->
-                        arg.makeExecutable(variables)
-                            ?.let { name to it }
-                    }
-                    .toMap(),
-            )
-            .children(children)
-            .level(level)
-            .deferredExecutions(
-                deferredExecutions.mapNotNullTo(LinkedHashSet()) {
-                    if (deferredExecutionConditions[it]?.evaluate(variables) == false) {
-                        null
-                    } else {
-                        it.makeExecutable(variables)
-                    }
-                },
-            )
-            .build()
-            .also { self ->
-                self.children.forEach { child ->
-                    child.replaceParent(self)
-                }
-                onMaterialized(this, self)
             }
     }
 
@@ -122,8 +144,8 @@ data class NadelField(
                 fields === otherFields -> true
                 fields.size != otherFields.size -> false
                 fields.size == 1 -> fields.single().mergeChildEquals(otherFields.single())
-                else -> fields.all { field ->
-                    otherFields.any { candidate ->
+                else -> fields.fastAll { field ->
+                    otherFields.fastAny { candidate ->
                         field.mergeChildEquals(candidate)
                     }
                 }
@@ -163,7 +185,7 @@ data class NadelField(
         var childrenHash = 0
         for ((resultKey, fields) in children) {
             var fieldsHash = 0
-            for (field in fields) {
+            fields.fastForEach { field ->
                 fieldsHash += if (field.narrowedObjectTypeNames) field.hashCode() else field.mergeHashCode
             }
             childrenHash += resultKey.hashCode() xor fieldsHash
