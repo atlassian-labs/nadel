@@ -6,7 +6,9 @@ import graphql.nadel.engine.util.JsonMap
 import graphql.nadel.engine.util.alsoIf
 import graphql.nadel.engine.util.fastAll
 import graphql.nadel.engine.util.fastAny
+import graphql.nadel.engine.util.fastFlatten
 import graphql.nadel.engine.util.fastForEach
+import graphql.nadel.engine.util.fastMapNotNull
 import graphql.nadel.engine.util.fastMapValuesNotNull
 import graphql.nadel.query.argument.NadelArgument
 import graphql.normalized.ExecutableNormalizedField
@@ -32,7 +34,15 @@ data class NadelField(
 
     private val hash = 31 * mergeHashCode + objectTypeNames.hashCode()
 
-    private val objectTypeNameList = objectTypeNames.toList()
+    @Volatile
+    private var _objectTypeNameList: List<String>? = null
+    private val objectTypeNameList: List<String>
+        get() = _objectTypeNameList ?: objectTypeNames.toList().also { _objectTypeNameList = it }
+
+    @Volatile
+    private var _childrenList: List<NadelField>? = null
+    private val childrenList: List<NadelField>
+        get() = _childrenList ?: children.values.fastFlatten().also { _childrenList = it }
 
     val resultKey: String
         get() = alias ?: fieldName
@@ -88,23 +98,20 @@ data class NadelField(
         variables: JsonMap,
         onMaterialized: (NadelField, ExecutableNormalizedField) -> Unit,
     ): List<ExecutableNormalizedField> {
-        var executableChildren: ArrayList<ExecutableNormalizedField>? = null
-        for (fields in children.values) {
-            for (field in fields) {
-                val executableChild = field.makeLegacyExecutable(variables, onMaterialized) ?: continue
-                (executableChildren ?: ArrayList<ExecutableNormalizedField>().also { list -> executableChildren = list })
-                    .add(executableChild)
+        return childrenList
+            .fastMapNotNull { field ->
+                field.makeLegacyExecutable(variables, onMaterialized)
             }
-        }
-
-        return executableChildren ?: listOf(
-            makeTypeNameField(
-                schema = schema,
-                objectTypeNames = children.values.first().first().objectTypeNames,
-                alias = placeholderTypenameField,
-                level = level + 1,
-            ).makeLegacyExecutable(emptyMap(), onMaterialized)!!,
-        )
+            .ifEmpty {
+                listOf(
+                    makeTypeNameField(
+                        schema = schema,
+                        objectTypeNames = childrenList[0].objectTypeNames,
+                        alias = placeholderTypenameField,
+                        level = level + 1,
+                    ).makeLegacyExecutable(emptyMap(), onMaterialized)!!,
+                )
+            }
     }
 
     override fun equals(other: Any?): Boolean {
