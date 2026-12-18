@@ -59,18 +59,44 @@ internal inline fun <T, R> Collection<T>.fastMap(transform: (T) -> R): List<R> {
     return result
 }
 
-internal inline fun <T, R, C : MutableCollection<in R>> Iterable<T>.fastMapTo(destination: C, transform: (T) -> R): C {
+internal inline fun <T, R> Iterable<T>.fastMapTo(factory: () -> MutableSet<R>, transform: (T) -> R): Set<R> {
+    var result: MutableSet<R>? = null
     fastForEach {
-        destination.add(transform(it))
+        (result ?: factory().also { set -> result = set }).add(transform(it))
     }
-    return destination
+    return result ?: emptySet()
 }
 
-internal inline fun <T, R, C : MutableCollection<in R>> Iterable<T>.fastFlatMapTo(destination: C, transform: (T) -> Collection<R>): C {
+@JvmName("fastMapToList")
+internal inline fun <T, R> Iterable<T>.fastMapTo(factory: () -> MutableList<R>, transform: (T) -> R): List<R> {
+    var result: MutableList<R>? = null
     fastForEach {
-        destination.addAll(transform(it))
+        (result ?: factory().also { list -> result = list }).add(transform(it))
     }
-    return destination
+    return result ?: emptyList()
+}
+
+internal inline fun <T, R> Iterable<T>.fastFlatMapTo(factory: () -> MutableSet<R>, transform: (T) -> Collection<R>): Set<R> {
+    var result: MutableSet<R>? = null
+    fastForEach {
+        val values = transform(it)
+        if (values.isNotEmpty()) {
+            (result ?: factory().also { set -> result = set }).addAll(values)
+        }
+    }
+    return result ?: emptySet()
+}
+
+@JvmName("fastFlatMapToList")
+internal inline fun <T, R> Iterable<T>.fastFlatMapTo(factory: () -> MutableList<R>, transform: (T) -> Collection<R>): List<R> {
+    var result: MutableList<R>? = null
+    fastForEach {
+        val values = transform(it)
+        if (values.isNotEmpty()) {
+            (result ?: factory().also { list -> result = list }).addAll(values)
+        }
+    }
+    return result ?: emptyList()
 }
 
 internal inline fun <T, R : Any> Iterable<T>.fastMapNotNull(transform: (T) -> R?): List<R> {
@@ -84,15 +110,27 @@ internal inline fun <T, R : Any> Iterable<T>.fastMapNotNull(transform: (T) -> R?
     return result ?: emptyList()
 }
 
-internal inline fun <T, R : Any> Iterable<T>.fastMapNotNullToSet(transform: (T) -> R?): Set<R> {
-    var result: LinkedHashSet<R>? = null
+internal inline fun <T, R : Any> Iterable<T>.fastMapNotNullTo(factory: () -> MutableSet<R>, transform: (T) -> R?): Set<R> {
+    var result: MutableSet<R>? = null
     fastForEach {
         val value = transform(it)
         if (value != null) {
-            (result ?: LinkedHashSet<R>().also { set -> result = set }).add(value)
+            (result ?: factory().also { set -> result = set }).add(value)
         }
     }
     return result ?: emptySet()
+}
+
+@JvmName("fastMapNotNullToList")
+internal inline fun <T, R : Any> Iterable<T>.fastMapNotNullTo(factory: () -> MutableList<R>, transform: (T) -> R?): List<R> {
+    var result: MutableList<R>? = null
+    fastForEach {
+        val value = transform(it)
+        if (value != null) {
+            (result ?: factory().also { list -> result = list }).add(value)
+        }
+    }
+    return result ?: emptyList()
 }
 
 internal inline fun <T> Iterable<T>.fastFilter(predicate: (T) -> Boolean): List<T> {

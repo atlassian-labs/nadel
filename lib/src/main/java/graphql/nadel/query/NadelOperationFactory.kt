@@ -18,7 +18,7 @@ import graphql.nadel.engine.util.fastFold
 import graphql.nadel.engine.util.fastForEach
 import graphql.nadel.engine.util.fastGroupBy
 import graphql.nadel.engine.util.fastMap
-import graphql.nadel.engine.util.fastMapNotNullToSet
+import graphql.nadel.engine.util.fastMapNotNullTo
 import graphql.nadel.engine.util.fastMapTo
 import graphql.nadel.engine.util.fastMapValues
 import graphql.nadel.engine.util.getField
@@ -115,7 +115,7 @@ class NadelOperationFactory(
     )
 
     private class ParseState {
-        val fieldDirectives = IdentityHashMap<NadelField, MutableList<NadelConditionalDirective>>()
+        val fieldDirectives = IdentityHashMap<NadelField, List<NadelConditionalDirective>>()
         private var fieldCount: Int = 0
 
         fun incrementFieldCount(): Int {
@@ -328,7 +328,7 @@ class NadelOperationFactory(
             arguments = groupArguments,
             children = children,
             include = mergedIncludeCondition,
-            deferredExecutions = selectedFieldGroup.fastMapNotNullToSet { it.deferExecution },
+            deferredExecutions = selectedFieldGroup.fastMapNotNullTo(::LinkedHashSet) { it.deferExecution },
             level = depth,
             deferredExecutionConditions = deferredExecutionConditions,
         ).also { field ->
@@ -528,10 +528,10 @@ class NadelOperationFactory(
             return false
         }
 
-        val originalConditions = selectedFields.fastMapTo(LinkedHashSet()) { it.originalTypeConditions }
+        val originalConditions = selectedFields.fastMapTo(::LinkedHashSet) { it.originalTypeConditions }
 
         return cache.getNarrowingResult(originalConditions) { conditions ->
-            val selectedTypes = conditions.fastFlatMapTo(HashSet()) {
+            val selectedTypes = conditions.fastFlatMapTo(::HashSet) {
                 getObjectTypeConditions(it)
             }
 
@@ -554,7 +554,7 @@ class NadelOperationFactory(
         val first = fields.first()
 
         val newChildren = first.children.fastMapValues { (resultKey, children) ->
-            children.fastMapTo(LinkedHashSet()) { child ->
+            children.fastMapTo(::LinkedHashSet) { child ->
                 mergeFields(
                     state,
                     fields.fastMap { field ->
@@ -571,10 +571,10 @@ class NadelOperationFactory(
         }
 
         return first.copy(
-            objectTypeNames = fields.fastFlatMapTo(LinkedHashSet()) { it.objectTypeNames },
+            objectTypeNames = fields.fastFlatMapTo(::LinkedHashSet) { it.objectTypeNames },
             children = newChildren,
         ).also { field ->
-            val directives = fields.fastFlatMapTo(ArrayList()) {
+            val directives = fields.fastFlatMapTo(::ArrayList) {
                 state.fieldDirectives[it].orEmpty()
             }
             if (directives.isNotEmpty()) {
