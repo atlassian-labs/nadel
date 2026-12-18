@@ -179,3 +179,15 @@ internal fun <T> Collection<Collection<T>>.fastFlatten(): List<T> {
     }
     return result
 }
+
+internal inline fun <K, V, R : Any> Map<K, V>.fastMapValuesNotNull(transform: (Map.Entry<K, V>) -> R?): Map<K, R> {
+    if (isEmpty()) {
+        return emptyMap()
+    }
+    var result: LinkedHashMap<K, R>? = null
+    for (entry in this) {
+        val value = transform(entry) ?: continue
+        (result ?: LinkedHashMap<K, R>().also { map -> result = map })[entry.key] = value
+    }
+    return result ?: emptyMap()
+}
