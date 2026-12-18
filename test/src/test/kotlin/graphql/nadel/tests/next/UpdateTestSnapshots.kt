@@ -20,6 +20,8 @@ import graphql.nadel.engine.util.JsonMap
 import graphql.nadel.tests.jsonObjectMapper
 import graphql.nadel.tests.withPrettierPrinter
 import io.kotest.mpp.newInstanceNoArgConstructor
+import javassist.bytecode.ClassFile
+import java.io.DataInputStream
 import java.io.File
 import kotlin.reflect.KClass
 
@@ -43,34 +45,23 @@ private suspend fun main(vararg args: String) {
     // (recursively). Filesystem-style paths are accepted and converted to a package prefix.
     val targets = args.map(::toPackagePrefix)
 
-    getTestClassSequence()
-        // Keep tests matching one of the targets, by exact FQN or package prefix.
-        .filter { klass ->
-            if (targets.isEmpty()) return@filter true
-            val fqn = klass.qualifiedName ?: return@filter false
-            targets.any { fqn == it || fqn.startsWith("$it.") }
+    getTestSnapshotGroups(getTestClassSequence(), targets)
+        .mapValues { (_, classes) ->
+            classes.associateWith { klass ->
+                println("Loading ${klass.qualifiedName}")
+                klass.newInstanceNoArgConstructor()
+            }
         }
-        // With no targets, only generate snapshots that don't exist yet; targeted tests always regenerate.
-        .filter { klass ->
-            targets.isNotEmpty()
-                || classForNameOrNull(getSnapshotClassName(klass.asClassName()).reflectionName()) == null
-        }
-        .onEach { klass ->
-            println("Loading ${klass.qualifiedName}")
-        }
-        .map {
-            it to it.newInstanceNoArgConstructor()
-        }
-        .toList() // Construct all tests before running them, plus we need to be in a suspending context
-        .forEach { (klass, test) ->
-            println("Recording ${klass.qualifiedName}")
-
+        .forEach { (sourceFile, tests) ->
             try {
-                val captured = test.capture()
+                val capturedTests = tests.entries.associate { (klass, test) ->
+                    println("Recording ${klass.qualifiedName}")
+                    klass.asClassName() to test.capture()
+                }
 
-                writeTestSnapshotClass(
-                    testClassName = klass.asClassName(),
-                    captured = captured,
+                writeTestSnapshotClasses(
+                    sourceFile = sourceFile,
+                    capturedTests = capturedTests,
                     sourceRoot = sourceRoot,
                 )
             } catch (e: Exception) {
@@ -79,17 +70,90 @@ private suspend fun main(vararg args: String) {
         }
 }
 
+internal data class TestSourceFile(
+    val packageName: String,
+    val name: String,
+)
+
+internal fun getTestSnapshotGroups(
+    testClasses: Sequence<KClass<out NadelIntegrationTest>>,
+    targets: List<String>,
+): Map<TestSourceFile, List<KClass<out NadelIntegrationTest>>> {
+    return testClasses
+        .groupBy(::getTestSourceFile)
+        .filter { (sourceFile, classes) ->
+            if (targets.isEmpty()) {
+                classes.any { klass ->
+                    classForNameOrNull(getSnapshotClassName(klass.asClassName()).reflectionName()) == null
+                }
+            } else {
+                classes.any { klass ->
+                    val fqn = klass.qualifiedName!!
+                    val sourceFqn = "${sourceFile.packageName}.${sourceFile.name.removeSuffix(".kt")}"
+                    targets.any { fqn == it || fqn.startsWith("$it.") || sourceFqn == it }
+                }
+            }
+        }
+        .mapValues { (_, classes) ->
+            classes.sortedBy(::getTestSourceLine)
+        }
+}
+
+private fun getTestSourceFile(klass: KClass<out NadelIntegrationTest>): TestSourceFile {
+    val sourceFileName = requireNotNull(getTestClassFile(klass).sourceFile) {
+        "No source file recorded for ${klass.qualifiedName}"
+    }
+    return TestSourceFile(klass.asClassName().packageName, sourceFileName)
+}
+
+private fun getTestSourceLine(klass: KClass<out NadelIntegrationTest>): Int {
+    return requireNotNull(
+        getTestClassFile(klass).methods
+            .filter { it.isConstructor }
+            .map { it.getLineNumber(0) }
+            .filter { it > 0 }
+            .minOrNull(),
+    ) {
+        "No constructor source line recorded for ${klass.qualifiedName}"
+    }
+}
+
+private fun getTestClassFile(klass: KClass<out NadelIntegrationTest>): ClassFile {
+    val classFilePath = "/${klass.java.name.replace('.', '/')}.class"
+    return requireNotNull(klass.java.getResourceAsStream(classFilePath)) {
+        "Cannot read class file for ${klass.qualifiedName}"
+    }.use { stream ->
+        ClassFile(DataInputStream(stream))
+    }
+}
+
 fun writeTestSnapshotClass(
     testClassName: ClassName,
     captured: TestExecutionCapture,
     sourceRoot: File,
 ) {
-    val snapshotClassName = getSnapshotClassName(testClassName)
-    val outputFile = FileSpec.builder(snapshotClassName)
+    writeTestSnapshotClasses(
+        sourceFile = TestSourceFile(testClassName.packageName, testClassName.simpleName + ".kt"),
+        capturedTests = mapOf(testClassName to captured),
+        sourceRoot = sourceRoot,
+    )
+}
+
+internal fun writeTestSnapshotClasses(
+    sourceFile: TestSourceFile,
+    capturedTests: Map<ClassName, TestExecutionCapture>,
+    sourceRoot: File,
+) {
+    require(capturedTests.isNotEmpty())
+    val outputFile = FileSpec.builder(sourceFile.packageName, getSnapshotName(sourceFile.name.removeSuffix(".kt")))
         .indent(' '.toString().repeat(4))
         .addFileComment(FORMATTER_OFF)
-        .addFunction(makeUpdateSnapshotFunction(testClassName))
-        .addType(makeTestSnapshotClass(testClassName, captured))
+        .addFunction(makeUpdateSnapshotFunction(capturedTests.keys.first()))
+        .apply {
+            capturedTests.forEach { (testClassName, captured) ->
+                addType(makeTestSnapshotClass(testClassName, captured))
+            }
+        }
         .build()
         .writeTo(sourceRoot)
 
@@ -106,16 +170,28 @@ fun writeTestSnapshotClass(
                     "            \"\"\".trimMargin(),\n        )\n",
                 ),
         )
+
+    capturedTests.keys.forEach { testClassName ->
+        val snapshotClassName = getSnapshotClassName(testClassName)
+        val oldFile = File(sourceRoot, "${snapshotClassName.packageName.replace('.', '/')}/${snapshotClassName.simpleName}.kt")
+        if (oldFile != outputFile && oldFile.exists()) {
+            check(oldFile.delete()) { "Could not delete old snapshot file $oldFile" }
+        }
+    }
 }
 
 fun getSnapshotClassName(className: ClassName): ClassName {
-    val suffix = if (className.simpleName.contains(" ") || className.simpleName.none(Char::isUpperCase)) {
+    return ClassName(className.packageName, getSnapshotName(className.simpleName))
+}
+
+private fun getSnapshotName(name: String): String {
+    val suffix = if (name.contains(" ") || name.none(Char::isUpperCase)) {
         " snapshot"
     } else {
         "Snapshot"
     }
 
-    return ClassName(className.packageName, className.simpleName + suffix)
+    return name + suffix
 }
 
 fun makeUpdateSnapshotFunction(testClassName: ClassName): FunSpec {
@@ -288,13 +364,14 @@ private fun writeResultJson(result: DelayedIncrementalPartialResult): String {
  * Accepts either a dotted FQN/package (used as-is) or a filesystem path (e.g. copied from the
  * IDE, absolute or relative) which is stripped to below the source root and dotted.
  */
-private fun toPackagePrefix(arg: String): String {
+internal fun toPackagePrefix(arg: String): String {
     if ('/' !in arg) {
-        return arg
+        return arg.removeSuffix(".kt")
     }
 
     return arg
         .substringAfter("test/src/test/kotlin/")
+        .removeSuffix(".kt")
         .trim('/')
         .replace('/', '.')
 }
